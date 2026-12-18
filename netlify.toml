@@ -1,0 +1,62 @@
+# Configuración de producción para Netlify — Portal Web y Geoportal INEETSI
+
+[build]
+  publish = "."
+
+# Proxy inverso CORS para Mosaico Nacional SADER/DGSIAP (SPOT CNv1-CNv21 y Límites CLim)
+[[redirects]]
+  from = "/mosaico-wms"
+  to = "https://mosaiconacional.agricultura.gob.mx/proxy.php"
+  status = 200
+  force = true
+
+# Proxy inverso CORS para INEGI WMS (Ortofotos, c101, c100)
+[[redirects]]
+  from = "/inegi-wms"
+  to = "https://gaia.inegi.org.mx/NLB/tunnel/wms/wms61"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/inegi-cache-wms"
+  to = "https://gaiamapas1.inegi.org.mx/mdmCache/service/wms"
+  status = 200
+  force = true
+
+# Proxy inverso CORS para teselas de elevación 3D (AWS Terrarium DEM)
+[[redirects]]
+  from = "/dem-tiles/*"
+  to = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/:splat"
+  status = 200
+  force = true
+
+# Cabeceras CORS y MIME para WebGL y GeoJSON
+[[headers]]
+  for = "/mosaico-wms"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/inegi-wms"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/inegi-cache-wms"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/dem-tiles/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/GIS/*.geojson"
+  [headers.values]
+    Content-Type = "application/geo+json; charset=utf-8"
+    Access-Control-Allow-Origin = "*"

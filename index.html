@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INEETSI — Investigación, Divulgación y Acción | Eje Neovolcánico Transversal</title>
+  <meta name="description" content="INEETSI: ONG del Valle de Toluca dedicada a la investigación, divulgación científica y acción participativa para conservar y restaurar los ecosistemas del Eje Neovolcánico Transversal.">
+  <link rel="icon" type="image/jpeg" href="assets/img/logo-ineetsi.jpg">
+
+  <!-- Google Fonts: Outfit (display geométrico limpio) + Plus Jakarta Sans + Fraunces (cita) + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Navegación Principal -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-container">
+      <a href="#inicio" class="brand" aria-label="INEETSI Inicio">
+        <img src="assets/img/logo-ineetsi.jpg" alt="Logotipo de INEETSI" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">INEETSI</span>
+          <span class="brand-sub">Valle de Toluca · Eje Neovolcánico</span>
+        </div>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de navegación" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
+        <a href="#nosotros">Nosotros</a>
+        <a href="#cartelera">Cartelera</a>
+        <a href="#marabunta">Marabunta Vagabunda</a>
+        <a href="#conservacion">Conservación y Restauración</a>
+        <a href="geoportal.html" class="nav-with-badge">Geoportal <span class="nav-pill-new">3D</span></a>
+        <a href="#geomatica">Geomática</a>
+        <a href="#participa" class="btn btn-sm btn-dark-pill">Participa</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO LUMINOSO ORGÁNICO -->
+    <section class="hero" id="inicio">
+      <div class="hero-media">
+        <img src="assets/img/hero-eje-neovolcanico.jpg" alt="Paisaje del Eje Neovolcánico Transversal en el Valle de Toluca al amanecer" class="hero-bg">
+        <div class="hero-overlay"></div>
+      </div>
+
+      <div class="container hero-content">
+        <div class="hero-split">
+          <div class="hero-left">
+            <div class="hero-badge">
+              <span class="badge-dot"></span>
+              <span><em>Ineetsi</em> (matlatzinca: "montaña") · Valle de Toluca, Edo. Méx.</span>
+            </div>
+
+            <h1 class="hero-title">
+              CONSERVAR<br>
+              <span class="text-leaf">RESTAURAR</span><br>
+              EL EJE NEOVOLCÁNICO
+            </h1>
+
+            <p class="hero-lead">
+              Investigación, divulgación científica y acción participativa en el Valle de Toluca para que <strong>sociedad, estado y medio ambiente</strong> transiten de forma armoniosa.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#cartelera" class="btn btn-leaf-arrow btn-lg">
+                <span>Ver Cartelera</span>
+                <span class="btn-arrow-circle" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </span>
+              </a>
+              <a href="geoportal.html" class="btn btn-soft-light btn-lg">
+                Abrir Geoportal
+              </a>
+              <a href="geoportal.html#participativa" class="btn btn-ghost-dark btn-lg">
+                Cartografía Participativa
+              </a>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="orbital-medallion">
+              <div class="orbit-ring">
+                <span class="orbit-dot dot-top"></span>
+                <span class="orbit-dot dot-left"></span>
+                <span class="orbit-dot dot-right"></span>
+              </div>
+              <div class="orbital-inner">
+                <img src="assets/img/logo-ineetsi.jpg" alt="Emblema oficial de INEETSI">
+              </div>
+            </div>
+
+            <div class="hero-floating-note">
+              <div class="floating-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+              </div>
+              <p>Ciencia abierta para un futuro sostenible en Toluca</p>
+              <span class="eco-pill">Ciencia Ciudadana</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento Card Flotante Inferior -->
+        <div class="hero-bento">
+          <div class="bento-photo">
+            <img src="assets/img/marabunta-vagabunda.jpg" alt="Acción comunitaria y educación ambiental en el Valle de Toluca">
+          </div>
+
+          <blockquote class="bento-quote">
+            <div class="bento-check">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <p>“La destrucción de la naturaleza es también la destrucción de la historia y de la cultura humana; el paisaje es el espejo en el que nos miramos.”</p>
+          </blockquote>
+
+          <a href="geoportal.html" class="bento-dark-card">
+            <div class="bento-pills-row">
+              <span class="mini-dot-tag">ANP</span>
+              <span class="mini-dot-tag">3D</span>
+              <span class="mini-dot-tag">SPOT</span>
+            </div>
+            <strong>Valle de Toluca</strong>
+            <span>Explorar Geoportal y Cartografía Participativa &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOSOTROS: DESCRIPCIÓN, VISIÓN Y OBJETIVO -->
+    <section class="section section-light" id="nosotros">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Quiénes Somos</span>
+          <h2>Ciencia abierta al servicio del territorio y las comunidades de Toluca</h2>
+          <p class="section-intro">
+            <strong>INEETSI</strong> (<em>Initiative for Neovolcanic Endangered Ecosystems and Territory Social Involvement</em>) nace en el Valle de Toluca para atender la emergencia socioambiental de los bosques, volcanes y cuencas del Eje Neovolcánico Transversal. Trabajamos en la defensa del Parque Estatal Sierra Morelos, la cuenca del Nevado de Toluca y los cuerpos de agua regionales a través de ciencia ciudadana, educación ambiental y diseño de tecnologías sustentables.
+          </p>
+        </div>
+
+        <div class="identity-grid">
+          <article class="identity-card card-objective reveal">
+            <div class="card-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+            </div>
+            <h3>Objetivo Principal</h3>
+            <p>
+              Ser un <strong>facilitador de ciencia para las poblaciones de Toluca, Estado de México</strong>, impulsando la mejora de las circunstancias ambientales a través de procesos participativos donde <strong>sociedad, estado y medio ambiente</strong> transiten de forma armoniosa, justa y corresponsable.
+            </p>
+          </article>
+
+          <article class="identity-card card-vision reveal">
+            <div class="card-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </div>
+            <h3>Nuestra Visión</h3>
+            <p>
+              Consolidar un Valle de Toluca y un Eje Neovolcánico Transversal resilientes, con ecosistemas forestales e hídricos restaurados, áreas naturales protegidas defendidas colectivamente y ciudadanía equipada con herramientas científicas y geoespaciales abiertas para cuidar su entorno.
+            </p>
+          </article>
+
+          <article class="identity-card card-triad reveal">
+            <div class="card-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            </div>
+            <h3>Tríada de Acción</h3>
+            <ul class="check-list">
+              <li><strong>Investigación:</strong> Diagnósticos ecológicos, inventarios de flora y fauna y monitoreo geomático.</li>
+              <li><strong>Divulgación:</strong> Educación ambiental comunitaria mediante el Museo Ambulante Marabunta Vagabunda.</li>
+              <li><strong>Acción:</strong> Reforestación nativa, captación pluvial, obras de suelo y política ambiental participativa.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="social-strip reveal">
+          <div class="social-strip-text">
+            <strong>Sigue nuestras jornadas y reportes ambientales en tiempo real</strong>
+            <span>Comunidad activa en el Valle de Toluca y Eje Neovolcánico Transversal</span>
+          </div>
+          <div class="social-strip-links">
+            <a href="https://www.facebook.com/ineetsi.ineetsi" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+              Facebook INEETSI
+            </a>
+            <a href="https://www.instagram.com/marabunta.vagabunda/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+              @marabunta.vagabunda
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARTELERA DE ACTIVIDADES -->
+    <section class="section section-stone" id="cartelera">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div>
+            <span class="eyebrow">Agenda Comunitaria</span>
+            <h2>Cartelera de Actividades</h2>
+            <p class="section-intro">
+              Súmate a nuestras jornadas de campo, talleres itinerantes, monitoreo biológico y capacitaciones abiertas en Toluca y el Estado de México.
+            </p>
+          </div>
+
+          <div class="filter-pills" role="tablist" aria-label="Filtrar actividades por categoría">
+            <button class="pill active" data-filter="all" role="tab" aria-selected="true">Todas</button>
+            <button class="pill" data-filter="taller" role="tab" aria-selected="false">Talleres</button>
+            <button class="pill" data-filter="restauracion" role="tab" aria-selected="false">Restauración</button>
+            <button class="pill" data-filter="ciencia" role="tab" aria-selected="false">Ciencia Ciudadana</button>
+            <button class="pill" data-filter="geomatica" role="tab" aria-selected="false">Geomática</button>
+          </div>
+        </div>
+
+        <div class="activities-grid" id="activitiesGrid">
+          <!-- Tarjetas renderizadas dinámicamente en js/app.js para facilitar mantenimiento -->
+        </div>
+      </div>
+    </section>
+
+    <!-- MUSEO AMBULANTE MARABUNTA VAGABUNDA -->
+    <section class="section section-warm" id="marabunta">
+      <div class="container">
+        <div class="marabunta-layout">
+          <div class="marabunta-media reveal">
+            <div class="media-frame">
+              <img src="assets/img/marabunta-vagabunda.jpg" alt="Taller comunitario del Museo Ambulante Marabunta Vagabunda en un bosque de Toluca">
+              <div class="media-caption">
+                <span class="mono-tag">TALLER PRINCIPAL · ITINERANTE</span>
+                <span>Educación ambiental lúdica y apropiación del espacio público en Toluca</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="marabunta-content reveal">
+            <span class="eyebrow eyebrow-terra">Talleres Permanentes de Divulgación</span>
+            <h2>Museo Ambulante <span class="italic-serif">"Marabunta Vagabunda"</span></h2>
+            <p class="lead-text">
+              Un proyecto independiente y autogestivo de educación ambiental que lleva la ciencia, la biología de campo y la memoria biocultural directamente a parques, plazas, escuelas y comunidades del Valle de Toluca.
+            </p>
+            <p>
+              Como la hormiga marabunta que recorre y transforma el suelo del bosque en colectivo, <strong>Marabunta Vagabunda</strong> despliega mesas de exploración táctil, lupas, colecciones didácticas de flora, insectos y rocas volcánicas, además de cartografía participativa para que infancias, jóvenes y familias descubran el valor vivo del Eje Neovolcánico Transversal.
+            </p>
+
+            <div class="stations-grid">
+              <div class="station-item">
+                <span class="station-num">01</span>
+                <div>
+                  <h4>Recorridos Científicos de Reconocimiento de Biodiversidad</h4>
+                  <p>Caminatas guiadas en campo para identificar flora, aves, insectos y hongos nativos de Sierra Morelos y el Valle de Toluca con ciencia ciudadana.</p>
+                </div>
+              </div>
+              <div class="station-item">
+                <span class="station-num">02</span>
+                <div>
+                  <h4>Limpieza del Humedal Laguna de los Ángeles</h4>
+                  <p>Jornadas participativas de saneamiento y retiro de lirio acuático dentro del Parque Estatal Sierra Morelos para recuperar la oxigenación y hábitat acuático.</p>
+                </div>
+              </div>
+              <div class="station-item">
+                <span class="station-num">03</span>
+                <div>
+                  <h4>Gabinete de Biodiversidad y Laboratorio de Agua</h4>
+                  <p>Muestras botánicas, rocas volcánicas, entomología local y experimentos participativos sobre infiltración, erosión y cosecha pluvial.</p>
+                </div>
+              </div>
+              <div class="station-item">
+                <span class="station-num">04</span>
+                <div>
+                  <h4>Cartografía Comunitaria y Arte de Montaña</h4>
+                  <p>Mapeo colectivo de áreas verdes, ilustración científica y diálogo de saberes en defensa del espacio público.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="marabunta-actions">
+              <a href="https://www.instagram.com/marabunta.vagabunda/" target="_blank" rel="noopener noreferrer" class="btn btn-terra">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                Explorar @marabunta.vagabunda
+              </a>
+              <a href="#participa" class="btn btn-outline">Invitar al Museo a tu comunidad</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSERVACIÓN, RESTAURACIÓN Y OBRA DOCUMENTADA EN 3D -->
+    <section class="section section-dark" id="conservacion">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow eyebrow-light">Ingeniería Ecológica y Territorio</span>
+          <h2>Conservación y Restauración de Ecosistemas</h2>
+          <p class="section-intro">
+            Diseñamos e implementamos tecnologías sustentables y soluciones basadas en la naturaleza para regenerar cuencas, suelos y bosques del Valle de Toluca junto con las comunidades locales.
+          </p>
+        </div>
+
+        <div class="conservation-grid">
+          <article class="tech-card tech-card-brigada reveal">
+            <div class="tech-icon tech-icon-fire">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+            </div>
+            <h3>Brigada de Prevención y Combate de Incendios Forestales</h3>
+            <p>Brigada voluntaria comunitaria dedicada a brechas cortafuego, manejo preventivo de combustibles, vigilancia temprana y apoyo organizado ante incendios forestales en Sierra Morelos y el Valle de Toluca.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+            </div>
+            <h3>Captación de Agua de Lluvia</h3>
+            <p>Sistemas comunitarios, jagüeyes, cisternas de ferrocemento y cosecha pluvial para fortalecer la seguridad hídrica y actividades productivas locales.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18L14 6l-4 7-3-4-4 11z"></path></svg>
+            </div>
+            <h3>Diseño de Obras de Conservación</h3>
+            <p>Gaviones de piedra, presas filtrantes, zanjas trinchera, barreras vivas y técnicas de permacultura para retención de suelos e infiltración.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+            </div>
+            <h3>Energías Renovables</h3>
+            <p>Integración de ecotecnias limpias, bombeo solar para riego sustentable y aprovechamiento térmico eficiente en espacios comunitarios.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22v-7"></path><path d="M7 15l5-12 5 12H7z"></path><path d="M9 11l3-7 3 7"></path></svg>
+            </div>
+            <h3>Reforestaciones Nativas</h3>
+            <p>Restauración ecológica con especies propias del Eje Neovolcánico (<em>Pinus</em>, <em>Quercus</em>, <em>Abies</em>), seguimiento de sobrevivencia y viveros comunitarios.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+            </div>
+            <h3>Estudios de Flora y Fauna</h3>
+            <p>Inventarios biológicos, monitoreo de polinizadores, avifauna, herpetofauna y hongos silvestres con publicación abierta en repositorios científicos.</p>
+          </article>
+
+          <article class="tech-card reveal">
+            <div class="tech-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            </div>
+            <h3>Estrategias de Política Ambiental</h3>
+            <p>Incidencia pública, acompañamiento técnico para programas de manejo de ANP, ordenamiento territorial y gobernanza socioambiental participativa.</p>
+          </article>
+        </div>
+
+        <!-- MODELO 3D DOCUMENTADO: JAGÜEY DE DON SILVANO -->
+        <div class="showcase-3d reveal">
+          <div class="showcase-3d-info">
+            <span class="mono-tag tag-green">OBRA DOCUMENTADA EN 3D · FOTOGRAMETRÍA</span>
+            <h3>Jagüey de Don Silvano</h3>
+            <p>
+              Ejemplo emblemático de obra de conservación y captación de agua de lluvia documentada en tres dimensiones mediante fotogrametría digital. Construida con técnicas de permacultura e ingeniería natural para fortalecer la resiliencia hídrica y las actividades productivas locales.
+            </p>
+
+            <dl class="specs-list">
+              <div>
+                <dt>Ubicación</dt>
+                <dd>San Francisco Tlalcilalcalpan, Edo. Méx.</dd>
+              </div>
+              <div>
+                <dt>Capacidad de Almacenamiento</dt>
+                <dd>90,000 litros de agua pluvial</dd>
+              </div>
+              <div>
+                <dt>Sistema Constructivo</dt>
+                <dd>Gaviones de piedra, acero entrelazado y recubrimiento de adobe</dd>
+              </div>
+              <div>
+                <dt>Documentación 3D</dt>
+                <dd>Modelo interactivo Sketchfab · Levantamiento diciembre 2025</dd>
+              </div>
+            </dl>
+
+            <div class="showcase-actions">
+              <a href="https://sketchfab.com/3d-models/jaguey-de-don-silvano-61e6bb69150645e79de1f2270efd3ab5" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                Abrir modelo completo en Sketchfab
+              </a>
+            </div>
+          </div>
+
+          <div class="showcase-3d-viewer">
+            <div class="sketchfab-embed-wrapper">
+              <iframe
+                title="Jagüey de Don Silvano — Obra de conservación y captación pluvial 3D"
+                frameborder="0"
+                allowfullscreen
+                mozallowfullscreen="true"
+                webkitallowfullscreen="true"
+                allow="autoplay; fullscreen; xr-spatial-tracking"
+                xr-spatial-tracking
+                execution-while-out-of-viewport
+                execution-while-not-rendered
+                web-share
+                loading="lazy"
+                src="https://sketchfab.com/models/61e6bb69150645e79de1f2270efd3ab5/embed?autostart=0&ui_theme=dark&ui_infos=0&ui_watermark=1">
+              </iframe>
+            </div>
+            <p class="viewer-hint">Arrastra para rotar · Rueda del ratón para acercar · Explora el revestimiento de adobe y gaviones</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCESO AL GEOPORTAL INDEPENDIENTE 2D/3D Y CARTOGRAFÍA PARTICIPATIVA -->
+    <section class="section section-geoportal" id="geoportal">
+      <div class="container">
+        <div class="geoportal-portal-card reveal">
+          <div class="portal-card-content">
+            <span class="eyebrow eyebrow-sky">Plataforma SIG Independiente · Vista 2D / 3D</span>
+            <h2>Geoportal Territorial y Cartografía Participativa de Toluca</h2>
+            <p class="section-intro">
+              Abre nuestra aplicación cartográfica independiente con relieve 3D, los polígonos oficiales de las <strong>3 Áreas Naturales Protegidas de Toluca</strong> (Sierra Morelos, Alameda Poniente San José de la Pila y Parque Urbano Matlazincas), <strong>Límite Municipal</strong>, línea del tiempo con <strong>Ortofotos INEGI y los 21 Cubrimientos Nacionales SPOT del Mosaico Nacional (SADER/DGSIAP)</strong>, registros de <strong>Biodiversidad (GBIF + Ciencia Ciudadana)</strong> y el módulo de cartografía participativa.
+            </p>
+
+            <div class="portal-features-grid">
+              <div class="pf-item">
+                <strong>3 ANPs Oficiales + Límite Municipal</strong>
+                <span>Sierra Morelos (1,255 ha), San José de la Pila (179 ha), Matlazincas (8 ha) y WMS INEGI c101.</span>
+              </div>
+              <div class="pf-item">
+                <strong>Mosaico Nacional SPOT (CNv1–CNv21)</strong>
+                <span>Línea del tiempo histórica con Ortofotos INEGI y 21 cubrimientos satelitales de SADER/DGSIAP.</span>
+              </div>
+              <div class="pf-item">
+                <strong>Relieve 3D + GBIF en Vivo</strong>
+                <span>Visualización topográfica tridimensional del Valle de Toluca con biodiversidad georreferenciada.</span>
+              </div>
+              <div class="pf-item">
+                <strong>Cartografía Participativa</strong>
+                <span>Reporta incendios, tiraderos, problemáticas o propuestas ciudadanas y exporta a GeoJSON / CSV.</span>
+              </div>
+            </div>
+
+            <div class="portal-actions">
+              <a href="geoportal.html" class="btn btn-primary btn-lg">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                Abrir Geoportal 2D/3D Completo
+              </a>
+              <a href="geoportal.html#participativa" class="btn btn-terra btn-lg">
+                Reportar Observación Ciudadana
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NUEVAS TECNOLOGÍAS EN GEOMÁTICA -->
+    <section class="section section-light" id="geomatica">
+      <div class="container">
+        <div class="geomatica-layout">
+          <div class="geomatica-content reveal">
+            <span class="eyebrow">Laboratorio de Territorio Digital</span>
+            <h2>Nuevas Tecnologías en Geomática para Mapeo y Diagnóstico Ambiental</h2>
+            <p class="section-intro">
+              Democratizamos herramientas geoespaciales de alta precisión para que las comunidades, autoridades y brigadas ambientales cuenten con evidencia rigurosa al planear reforestaciones, obras hídricas y defensa de áreas naturales.
+            </p>
+
+            <div class="geomatica-pillars">
+              <div class="geo-pillar">
+                <div class="pillar-header">
+                  <span class="mono-num">01</span>
+                  <h3>Fotogrametría con Drones (VANT) y Modelado 3D</h3>
+                </div>
+                <p>Generación de ortomosaicos centimétricos, Modelos Digitales de Elevación (MDE), cálculo de volúmenes de captación y gemelos digitales 3D de obras de conservación como el Jagüey de Don Silvano.</p>
+              </div>
+
+              <div class="geo-pillar">
+                <div class="pillar-header">
+                  <span class="mono-num">02</span>
+                  <h3>Teledetección Satelital y Series Temporales</h3>
+                </div>
+                <p>Análisis multitemporal con Sentinel-2, Landsat y archivos Esri Wayback para calcular índices espectrales (NDVI, NDWI, NBR), detectar tala clandestina, cicatrices de incendios y cambio de uso de suelo.</p>
+              </div>
+
+              <div class="geo-pillar">
+                <div class="pillar-header">
+                  <span class="mono-num">03</span>
+                  <h3>SIG Libres y Geoportales Participativos</h3>
+                </div>
+                <p>Desarrollo de cartografía abierta con QGIS, PostGIS y visores web interactivos que integran polígonos de ANP, microcuencas, infraestructura verde y ciencia ciudadana (GBIF / iNaturalistMX).</p>
+              </div>
+
+              <div class="geo-pillar">
+                <div class="pillar-header">
+                  <span class="mono-num">04</span>
+                  <h3>Diagnóstico Hídrico y Zonificación Ecológica</h3>
+                </div>
+                <p>Delimitación de escurrimientos, pendientes y zonas críticas de erosión para ubicar estratégicamente presas filtrantes, zanjas de infiltración y sitios óptimos de reforestación.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="geomatica-visual reveal">
+            <div class="geomatica-card">
+              <img src="assets/img/geomatica-dron-mapeo.jpg" alt="Dron de mapeo fotogramétrico sobrevolando bosque de montaña en el Valle de Toluca">
+              <div class="geomatica-specs">
+                <div class="spec-chip">
+                  <span class="spec-k">Resolución UAV</span>
+                  <span class="spec-v">2–5 cm/px GSD</span>
+                </div>
+                <div class="spec-chip">
+                  <span class="spec-k">Índices</span>
+                  <span class="spec-v">NDVI · NDWI · NBR</span>
+                </div>
+                <div class="spec-chip">
+                  <span class="spec-k">Stack Abierto</span>
+                  <span class="spec-v">QGIS · Leaflet · GBIF</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARTICIPA / CONTACTO -->
+    <section class="section section-cta" id="participa">
+      <div class="container">
+        <div class="cta-grid reveal">
+          <div class="cta-info">
+            <span class="eyebrow eyebrow-light">Procesos Participativos</span>
+            <h2>Construyamos en armonía sociedad, estado y medio ambiente</h2>
+            <p>
+              ¿Quieres sumarte como voluntario, llevar el Museo Ambulante <strong>Marabunta Vagabunda</strong> a tu escuela o comunidad, colaborar en un diagnóstico geomático o proponer una obra de conservación? Escríbenos.
+            </p>
+
+            <div class="contact-cards">
+              <a href="https://www.facebook.com/ineetsi.ineetsi" target="_blank" rel="noopener noreferrer" class="contact-link">
+                <strong>Facebook Oficial</strong>
+                <span>facebook.com/ineetsi.ineetsi</span>
+              </a>
+              <a href="https://www.instagram.com/marabunta.vagabunda/" target="_blank" rel="noopener noreferrer" class="contact-link">
+                <strong>Museo Ambulante (Instagram)</strong>
+                <span>@marabunta.vagabunda</span>
+              </a>
+              <a href="https://sketchfab.com/3d-models/jaguey-de-don-silvano-61e6bb69150645e79de1f2270efd3ab5" target="_blank" rel="noopener noreferrer" class="contact-link">
+                <strong>Repositorio 3D Sketchfab</strong>
+                <span>Jagüey de Don Silvano</span>
+              </a>
+            </div>
+          </div>
+
+          <form class="participa-form" id="participaForm">
+            <h3>Envía tu propuesta o solicitud</h3>
+            <div class="form-group">
+              <label for="nombre">Nombre o colectivo</label>
+              <input type="text" id="nombre" name="nombre" required placeholder="Ej. Ana López / Escuela Primaria Toluca">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="correo">Correo electrónico</label>
+                <input type="email" id="correo" name="correo" required placeholder="tu@correo.com">
+              </div>
+              <div class="form-group">
+                <label for="interes">Área de interés</label>
+                <select id="interes" name="interes">
+                  <option value="Brigada de Prevención y Combate de Incendios Forestales">Brigada de Prevención y Combate de Incendios Forestales</option>
+                  <option value="Voluntariado y Reforestación">Voluntariado y Reforestación</option>
+                  <option value="Talleres Permanentes y Recorridos de Biodiversidad">Talleres Permanentes y Recorridos de Biodiversidad</option>
+                  <option value="Obras de Conservación / Agua de Lluvia">Obras de Conservación / Agua de Lluvia</option>
+                  <option value="Geomática y Diagnóstico Ambiental">Geomática y Diagnóstico Ambiental</option>
+                  <option value="Alianza Institucional / Política Ambiental">Alianza Institucional / Política Ambiental</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="mensaje">Cuéntanos sobre tu comunidad o proyecto</label>
+              <textarea id="mensaje" name="mensaje" rows="4" required placeholder="Indica ubicación en el Valle de Toluca / Eje Neovolcánico y cómo te gustaría colaborar..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Enviar mensaje a INEETSI</button>
+            <p class="form-feedback" id="formFeedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img src="assets/img/logo-ineetsi.jpg" alt="INEETSI" class="footer-logo">
+        <div>
+          <strong>INEETSI</strong>
+          <p>Investigación, divulgación y acción para conservar y restaurar los ecosistemas del Eje Neovolcánico Transversal. Valle de Toluca, Estado de México.</p>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <h4>Navegación</h4>
+        <a href="#nosotros">Visión y Objetivo</a>
+        <a href="#cartelera">Cartelera</a>
+        <a href="#marabunta">Marabunta Vagabunda</a>
+        <a href="#conservacion">Conservación y Restauración</a>
+        <a href="geoportal.html">Geoportal</a>
+        <a href="#geomatica">Geomática</a>
+      </div>
+
+      <div class="footer-links">
+        <h4>Recursos Abiertos</h4>
+        <a href="https://www.facebook.com/ineetsi.ineetsi" target="_blank" rel="noopener noreferrer">Facebook INEETSI</a>
+        <a href="https://www.instagram.com/marabunta.vagabunda/" target="_blank" rel="noopener noreferrer">Instagram Marabunta Vagabunda</a>
+        <a href="https://sketchfab.com/3d-models/jaguey-de-don-silvano-61e6bb69150645e79de1f2270efd3ab5" target="_blank" rel="noopener noreferrer">Modelo 3D Jagüey de Don Silvano</a>
+        <a href="https://www.gbif.org/" target="_blank" rel="noopener noreferrer">Datos GBIF</a>
+        <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener noreferrer">Esri World Imagery Wayback</a>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>© <span id="currentYear">2026</span> INEETSI · Valle de Toluca, Estado de México. Ciencia abierta para el bien común.</span>
+      <span class="mono-footer">19.3133° N, 99.6981° O · Eje Neovolcánico Transversal</span>
+    </div>
+  </footer>
+
+  <!-- MODAL DE REGISTRO A ACTIVIDAD -->
+  <div class="modal-backdrop" id="activityModal" hidden aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalClose" aria-label="Cerrar ventana">&times;</button>
+      <span class="mono-tag" id="modalCategory">ACTIVIDAD</span>
+      <h3 id="modalTitle">Título de la actividad</h3>
+      <p class="modal-meta" id="modalMeta"></p>
+      <p id="modalDescription"></p>
+      <form id="modalRegisterForm" class="modal-form">
+        <div class="form-group">
+          <label for="regName">Tu nombre completo</label>
+          <input type="text" id="regName" required placeholder="Nombre y apellido">
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Correo o WhatsApp de contacto</label>
+          <input type="text" id="regEmail" required placeholder="correo@ejemplo.com">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Confirmar pre-registro</button>
+        <p class="form-feedback" id="modalFeedback"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/app.js"></script>
+</body>
+</html>

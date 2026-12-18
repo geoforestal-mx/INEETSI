@@ -1,0 +1,18 @@
+# Configuración Apache / cPanel para INEETSI Portal y Geoportal 2D/3D
+AddType application/geo+json .geojson
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Proxy CORS para Mosaico Nacional SADER, INEGI WMS y Relieve 3D DEM
+  RewriteRule ^mosaico-wms$ proxy-wms.php?service_target=mosaico [QSA,L]
+  RewriteRule ^inegi-wms$ proxy-wms.php?service_target=inegi [QSA,L]
+  RewriteRule ^inegi-cache-wms$ proxy-wms.php?service_target=inegi_cache [QSA,L]
+  RewriteRule ^dem-tiles/(.+)$ proxy-wms.php?service_target=dem&tile=$1 [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(geojson|json)$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+</IfModule>

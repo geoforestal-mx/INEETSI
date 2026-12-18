@@ -1,0 +1,1432 @@
+// ==========================================================================
+// Geoportal Territorial 2D/3D INEETSI — MapLibre GL JS
+// - Polígonos oficiales ANP: GIS/ANP_TOLUCA.geojson
+// - Límite Municipal / Estatal: INEGI WMS (c101 / c100)
+// - Línea del tiempo: Ortofotos INEGI -> Imágenes SPOT INEGI -> Esri Wayback -> Actual
+// - Vista 3D con terreno topográfico DEM (AWS Terrarium)
+// - Biodiversidad GBIF en vivo + Cartografía Participativa (localStorage + GeoJSON/CSV)
+// ==========================================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof maplibregl === "undefined") return;
+  initGeoportalApp();
+});
+
+const STORAGE_KEY = "ineetsi_cartografia_participativa_v1";
+const BIO_STORAGE_KEY = "ineetsi_biodiversidad_ciudadana_v1";
+
+const REPORT_CATEGORIES = {
+  incendio: { label: "Incendio / Conato", color: "#ef4444" },
+  tiradero: { label: "Tiradero de basura", color: "#f97316" },
+  problematica: { label: "Problemática ambiental", color: "#eab308" },
+  propuesta: { label: "Propuesta ciudadana", color: "#22c55e" }
+};
+
+const SEED_REPORTS = [
+  {
+    id: "seed-1",
+    category: "propuesta",
+    title: "Jornada de brechas cortafuego y restauración",
+    description: "Propuesta vecinal para habilitar brechas cortafuego y zanjas de infiltración en la ladera norte de Sierra Morelos antes de temporada seca.",
+    urgency: "Informativa",
+    author: "Brigada Comunitaria INEETSI (Ejemplo)",
+    date: "2026-03-12",
+    lat: 19.3224,
+    lng: -99.7012,
+    photo: ""
+  },
+  {
+    id: "seed-2",
+    category: "tiradero",
+    title: "Acumulación de escombro y plásticos en borde",
+    description: "Punto recurrente de depósito clandestino de residuos sólidos junto al límite urbano-forestal. Requiere limpieza comunitaria y señalética.",
+    urgency: "Alta",
+    author: "Vecinos San Mateo Oxtotitlán (Ejemplo)",
+    date: "2026-03-18",
+    lat: 19.3036,
+    lng: -99.6968,
+    photo: ""
+  },
+  {
+    id: "seed-3",
+    category: "incendio",
+    title: "Alerta histórica de pastizal seco vulnerable",
+    description: "Zona de pastizal inducido en ladera sur de Cerro de la Teresona con alta recurrencia de conatos en temporada de estiaje.",
+    urgency: "Alta",
+    author: "Monitoreo Preventivo (Ejemplo)",
+    date: "2026-03-22",
+    lat: 19.3054,
+    lng: -99.6795,
+    photo: ""
+  },
+  {
+    id: "seed-4",
+    category: "problematica",
+    title: "Erosión en sendero peatonal",
+    description: "Cárcavas por escurrimiento pluvial en pendiente de Alameda Poniente San José de la Pila; oportunidad para colocar retenedores de piedra.",
+    urgency: "Media",
+    author: "Colectivo Toluca Verde (Ejemplo)",
+    date: "2026-03-25",
+    lat: 19.2775,
+    lng: -99.6928,
+    photo: ""
+  }
+];
+
+function initGeoportalApp() {
+  // Endpoints WMS y DEM: usa proxy relativo en HTTP/HTTPS (localhost, Netlify y cPanel) para evitar bloqueos CORS en WebGL 2D/3D
+  const useProxy = window.location.protocol === "http:" || window.location.protocol === "https:";
+  const MOSAICO_BASE = useProxy
+    ? `${window.location.origin}/mosaico-wms`
+    : "https://mosaiconacional.agricultura.gob.mx/proxy.php";
+  const INEGI_WMS_BASE = useProxy
+    ? `${window.location.origin}/inegi-wms`
+    : "https://gaia.inegi.org.mx/NLB/tunnel/wms/wms61";
+  const INEGI_CACHE_WMS = useProxy
+    ? `${window.location.origin}/inegi-cache-wms`
+    : "https://gaiamapas1.inegi.org.mx/mdmCache/service/wms";
+
+  const wmsTile = (base, layers, transparent = false, extra = "") =>
+    `${base}?${extra ? extra + "&" : ""}SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layers}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png${
+      transparent ? "&TRANSPARENT=true" : ""
+    }`;
+
+  const mosaicoTile = (cnId, layerName = "Ortoimagenes", transparent = false) =>
+    wmsTile(MOSAICO_BASE, layerName, transparent, `id=${cnId}`);
+
+  const DEM_TILES_URL = useProxy
+    ? `${window.location.origin}/dem-tiles/{z}/{x}/{y}.png`
+    : "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+
+  const ESRI_LATEST =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  const ESRI_LABELS =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+
+  // Línea del Tiempo limpia por año: Ortofoto (1995) + Mosaico Nacional SPOT (2004–2024) + Esri Actual
+  const timelineItems = [
+    {
+      id: "inegi-ortofotos",
+      year: "1995",
+      label: "1995 · Ortofoto INEGI",
+      source: "INEGI · Ortofoto Digital",
+      url: wmsTile(INEGI_WMS_BASE, "Ortofotos", false)
+    },
+    ...Array.from({ length: 21 }, (_, i) => {
+      const num = i + 1;
+      const year = String(2004 + i);
+      return {
+        id: `CNv${num}`,
+        year,
+        label: `${year} · Mosaico Nacional SPOT`,
+        source: `Mosaico Nacional SADER · CNv${num}`,
+        url: mosaicoTile(`CNv${num}`, "Ortoimagenes", false)
+      };
+    }),
+    {
+      id: "esri-actual",
+      year: "Esri Actual",
+      label: "Actual · Esri World Imagery",
+      source: "Esri World Imagery · Satélite",
+      url: ESRI_LATEST
+    }
+  ];
+
+  // Referencias UI
+  const statusGBIF = document.getElementById("statusGBIF");
+  const btnMode2D = document.getElementById("btnMode2D");
+  const btnMode3D = document.getElementById("btnMode3D");
+  const btnQuickReport = document.getElementById("btnQuickReport");
+  const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+  const gpSidebar = document.getElementById("gpSidebar");
+  const tabs = document.querySelectorAll(".gp-tab");
+  const tabPanels = document.querySelectorAll(".gp-tab-panel");
+
+  const timelineSlider = document.getElementById("timelineSlider");
+  const timelineSelect = document.getElementById("timelineSelect");
+  const timelineLabel = document.getElementById("timelineLabel");
+  const timelineSource = document.getElementById("timelineSource");
+  const btnPrevYear = document.getElementById("btnPrevYear");
+  const btnNextYear = document.getElementById("btnNextYear");
+  const btnPlayTimeline = document.getElementById("btnPlayTimeline");
+
+  const terrainExag = document.getElementById("terrainExag");
+  const exagValue = document.getElementById("exagValue");
+  const btnResetNorth = document.getElementById("btnResetNorth");
+  const btnOrbit3D = document.getElementById("btnOrbit3D");
+
+  const chkMunicipal = document.getElementById("chkMunicipal");
+  const chkEstatal = document.getElementById("chkEstatal");
+  const chkGBIF = document.getElementById("chkGBIF");
+  const chkReports = document.getElementById("chkReports");
+  const btnFitAllANP = document.getElementById("btnFitAllANP");
+  const anpLayersList = document.getElementById("anpLayersList");
+  const customGeojsonInput = document.getElementById("customGeojsonInput");
+
+  const gbifTotal = document.getElementById("gbifTotal");
+  const gbifSpecies = document.getElementById("gbifSpecies");
+  const tabGbifCount = document.getElementById("tabGbifCount");
+  const gbifRecordsList = document.getElementById("gbifRecordsList");
+  const gbifTaxonChips = document.querySelectorAll("#gbifTaxonChips .t-chip");
+  const btnReloadGBIF = document.getElementById("btnReloadGBIF");
+  const btnToggleBioForm = document.getElementById("btnToggleBioForm");
+  const bioFormWrap = document.getElementById("bioFormWrap");
+  const btnPickBioOnMap = document.getElementById("btnPickBioOnMap");
+  const btnBioGPS = document.getElementById("btnBioGPS");
+  const bioPickedCoords = document.getElementById("bioPickedCoords");
+  const bioCitizenForm = document.getElementById("bioCitizenForm");
+  const bioLat = document.getElementById("bioLat");
+  const bioLng = document.getElementById("bioLng");
+  const bioFeedback = document.getElementById("bioFeedback");
+  const btnExportBioGeoJSON = document.getElementById("btnExportBioGeoJSON");
+
+  const btnPickOnMap = document.getElementById("btnPickOnMap");
+  const btnUseGPS = document.getElementById("btnUseGPS");
+  const btnCancelPick = document.getElementById("btnCancelPick");
+  const pickBanner = document.getElementById("pickBanner");
+  const pickedCoordsDisplay = document.getElementById("pickedCoordsDisplay");
+  const repLat = document.getElementById("repLat");
+  const repLng = document.getElementById("repLng");
+  const citizenReportForm = document.getElementById("citizenReportForm");
+  const reportFeedback = document.getElementById("reportFeedback");
+  const citizenReportsList = document.getElementById("citizenReportsList");
+  const tabReportCount = document.getElementById("tabReportCount");
+  const reportFilterChips = document.querySelectorAll("#reportFilterChips .t-chip");
+  const btnExportGeoJSON = document.getElementById("btnExportGeoJSON");
+  const btnExportCSV = document.getElementById("btnExportCSV");
+  const hudCoords = document.getElementById("hudCoords");
+  const mapEl = document.getElementById("map");
+
+  // ========================================================================
+  // 1. Inicializar Mapa MapLibre GL (WebGL 2D / 3D)
+  // ========================================================================
+  const map = new maplibregl.Map({
+    container: "map",
+    center: [-99.692, 19.301],
+    zoom: 12.1,
+    pitch: 0,
+    bearing: 0,
+    maxPitch: 75,
+    style: {
+      version: 8,
+      sources: {
+        basemap: {
+          type: "raster",
+          tiles: [ESRI_LATEST],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: "Esri World Imagery · Mosaico Nacional SADER (SPOT) · INEGI · GBIF"
+        },
+        "esri-labels": {
+          type: "raster",
+          tiles: [ESRI_LABELS],
+          tileSize: 256,
+          maxzoom: 19
+        },
+        "inegi-municipal": {
+          type: "raster",
+          tiles: [mosaicoTile("CLim", "Capa_municipios", true)],
+          tileSize: 256,
+          attribution: "Mosaico Nacional / INEGI — Límites Municipales"
+        },
+        "inegi-estatal": {
+          type: "raster",
+          tiles: [mosaicoTile("CLim", "Capa_estados", true)],
+          tileSize: 256,
+          attribution: "Mosaico Nacional / INEGI — Límites Estatales"
+        },
+        "terrain-dem": {
+          type: "raster-dem",
+          tiles: [DEM_TILES_URL],
+          encoding: "terrarium",
+          tileSize: 256,
+          maxzoom: 14
+        },
+        "terrain-hillshade": {
+          type: "raster-dem",
+          tiles: [DEM_TILES_URL],
+          encoding: "terrarium",
+          tileSize: 256,
+          maxzoom: 14
+        }
+      },
+      layers: [
+        { id: "basemap-layer", type: "raster", source: "basemap" },
+        {
+          id: "hillshade-layer",
+          type: "hillshade",
+          source: "terrain-hillshade",
+          layout: { visibility: "none" },
+          paint: {
+            "hillshade-exaggeration": 0.48,
+            "hillshade-shadow-color": "#0b140d",
+            "hillshade-highlight-color": "#ffffff",
+            "hillshade-accent-color": "#3d5a3c"
+          }
+        },
+        { id: "esri-labels-layer", type: "raster", source: "esri-labels", paint: { "raster-opacity": 0.72 } },
+        {
+          id: "inegi-municipal-layer",
+          type: "raster",
+          source: "inegi-municipal",
+          paint: { "raster-opacity": 0.92 }
+        },
+        {
+          id: "inegi-estatal-layer",
+          type: "raster",
+          source: "inegi-estatal",
+          layout: { visibility: "none" },
+          paint: { "raster-opacity": 0.85 }
+        }
+      ]
+    }
+  });
+
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
+
+  // Estado
+  let is3D = false;
+  let anpGeoJSON = null;
+  let allGbifRecords = [];
+  let citizenBioRecords = loadCitizenBio();
+  let activeTaxon = "all";
+  let reports = loadReports();
+  let activeReportFilter = "all";
+  let isPickingLocation = false;
+  let pickTarget = "report"; // "report" | "bio"
+  let tempPickMarker = null;
+
+  // ========================================================================
+  // 2. Navegación por pestañas y responsive
+  // ========================================================================
+  function switchTab(tabName) {
+    tabs.forEach((t) => {
+      const active = t.dataset.tab === tabName;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    tabPanels.forEach((p) => {
+      p.classList.toggle("active", p.id === `panel-${tabName}`);
+    });
+  }
+
+  tabs.forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+
+  btnToggleSidebar.addEventListener("click", () => {
+    gpSidebar.classList.toggle("open");
+  });
+
+  btnQuickReport.addEventListener("click", () => {
+    switchTab("participativa");
+    gpSidebar.classList.add("open");
+    enablePickingMode();
+  });
+
+  // Abrir pestaña participativa si viene con #participativa
+  if (window.location.hash === "#participativa") {
+    switchTab("participativa");
+  }
+
+  // ========================================================================
+  // 3. Cambio de Mapa Base y Línea del Tiempo Histórica
+  // ========================================================================
+  function setBasemapTiles(tileUrl, labelText, showLabels = true) {
+    const src = map.getSource("basemap");
+    if (src && typeof src.setTiles === "function") {
+      src.setTiles([tileUrl]);
+    } else {
+      // Fallback si la versión requiere reemplazar source/layer
+      if (map.getLayer("basemap-layer")) map.removeLayer("basemap-layer");
+      if (map.getSource("basemap")) map.removeSource("basemap");
+      map.addSource("basemap", { type: "raster", tiles: [tileUrl], tileSize: 256, maxzoom: 19 });
+      map.addLayer({ id: "basemap-layer", type: "raster", source: "basemap" }, "esri-labels-layer");
+    }
+    if (map.getLayer("esri-labels-layer")) {
+      map.setLayoutProperty("esri-labels-layer", "visibility", showLabels ? "visible" : "none");
+    }
+    timelineLabel.textContent = labelText;
+  }
+
+  let currentTimelineIdx = timelineItems.length - 1;
+  let playTimer = null;
+
+  function stopPlayback() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      if (btnPlayTimeline) btnPlayTimeline.textContent = "▶ Animar";
+    }
+  }
+
+  function applyTimelineIndex(idx) {
+    const safeIdx = Math.max(0, Math.min(timelineItems.length - 1, Number(idx)));
+    currentTimelineIdx = safeIdx;
+    const item = timelineItems[safeIdx];
+    timelineSlider.value = String(safeIdx);
+    timelineSelect.value = String(safeIdx);
+    setBasemapTiles(item.url, item.year, true);
+    if (timelineSource) timelineSource.textContent = item.source;
+  }
+
+  function populateTimelineUI() {
+    timelineSlider.min = "0";
+    timelineSlider.max = String(timelineItems.length - 1);
+    timelineSelect.innerHTML = timelineItems
+      .map((item, i) => `<option value="${i}">${item.label}</option>`)
+      .join("");
+    currentTimelineIdx = timelineItems.length - 1;
+    timelineSlider.value = String(currentTimelineIdx);
+    timelineSelect.value = String(currentTimelineIdx);
+    timelineLabel.textContent = timelineItems[currentTimelineIdx].year;
+    if (timelineSource) timelineSource.textContent = timelineItems[currentTimelineIdx].source;
+  }
+
+  timelineSlider.addEventListener("input", (e) => {
+    stopPlayback();
+    applyTimelineIndex(e.target.value);
+  });
+  timelineSelect.addEventListener("change", (e) => {
+    stopPlayback();
+    applyTimelineIndex(e.target.value);
+  });
+  btnPrevYear.addEventListener("click", () => {
+    stopPlayback();
+    applyTimelineIndex(currentTimelineIdx - 1);
+  });
+  btnNextYear.addEventListener("click", () => {
+    stopPlayback();
+    applyTimelineIndex(currentTimelineIdx + 1);
+  });
+  btnPlayTimeline.addEventListener("click", () => {
+    if (playTimer) {
+      stopPlayback();
+      return;
+    }
+    btnPlayTimeline.textContent = "❚❚ Pausar";
+    let step = currentTimelineIdx >= timelineItems.length - 1 ? 1 : currentTimelineIdx;
+    applyTimelineIndex(step);
+    playTimer = setInterval(() => {
+      step++;
+      if (step >= timelineItems.length) {
+        stopPlayback();
+        return;
+      }
+      applyTimelineIndex(step);
+    }, 2200);
+  });
+
+  // ========================================================================
+  // 4. Modo Vista 2D / 3D con Terreno Topográfico DEM + Hillshade + Cielo
+  // ========================================================================
+  function set3DMode(enable) {
+    is3D = enable;
+    btnMode2D.classList.toggle("active", !enable);
+    btnMode3D.classList.toggle("active", enable);
+
+    const exag = Number(terrainExag.value) || 2.2;
+
+    if (enable) {
+      map.setTerrain({ source: "terrain-dem", exaggeration: exag });
+      if (map.getLayer("hillshade-layer")) {
+        map.setLayoutProperty("hillshade-layer", "visibility", "visible");
+      }
+      if (typeof map.setSky === "function") {
+        map.setSky({
+          "sky-color": "#6d88ba",
+          "sky-horizon-blend": 0.55,
+          "horizon-color": "#d9e3f2",
+          "horizon-fog-blend": 0.4,
+          "fog-color": "#cfd9e6",
+          "fog-ground-blend": 0.25
+        });
+      }
+      map.easeTo({
+        zoom: Math.max(map.getZoom(), 13.0),
+        pitch: 66,
+        bearing: -28,
+        duration: 950
+      });
+    } else {
+      map.setTerrain(null);
+      if (map.getLayer("hillshade-layer")) {
+        map.setLayoutProperty("hillshade-layer", "visibility", "none");
+      }
+      if (typeof map.setSky === "function") {
+        map.setSky(undefined);
+      }
+      map.easeTo({ pitch: 0, bearing: 0, duration: 750 });
+    }
+  }
+
+  btnMode2D.addEventListener("click", () => set3DMode(false));
+  btnMode3D.addEventListener("click", () => set3DMode(true));
+
+  terrainExag.addEventListener("input", (e) => {
+    const val = Number(e.target.value);
+    exagValue.textContent = `${val.toFixed(1)}x`;
+    if (is3D) {
+      map.setTerrain({ source: "terrain-dem", exaggeration: val });
+    }
+  });
+
+  btnResetNorth.addEventListener("click", () => {
+    map.easeTo({ bearing: 0, pitch: is3D ? 62 : 0, duration: 600 });
+  });
+
+  btnOrbit3D.addEventListener("click", () => {
+    set3DMode(true);
+    map.easeTo({
+      center: [-99.697, 19.312],
+      zoom: 13.4,
+      pitch: 70,
+      bearing: 28,
+      duration: 1200
+    });
+  });
+
+  // ========================================================================
+  // 5. Carga de ANPs Oficiales (GIS/ANP_TOLUCA.geojson), GBIF y Reportes
+  // ========================================================================
+  let mapLayersReady = false;
+  async function initMapLayersOnce() {
+    if (mapLayersReady) return;
+    mapLayersReady = true;
+    await loadOfficialANPs();
+    setupGBIFLayer();
+    setupReportsLayer();
+    renderGBIF();
+    renderReportsUI();
+  }
+
+  map.on("load", initMapLayersOnce);
+  map.on("style.load", initMapLayersOnce);
+
+  // Cargar datos y controles de inmediato sin bloquearse por latencia de tiles WMS
+  populateTimelineUI();
+  fetchGBIFData();
+  renderReportsUI();
+
+  async function loadOfficialANPs() {
+    try {
+      const res = await fetch("GIS/ANP_TOLUCA.geojson");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      anpGeoJSON = await res.json();
+    } catch {
+      anpGeoJSON = window.INEETSI_GEO?.sierraMorelosGeoJSON || { type: "FeatureCollection", features: [] };
+    }
+
+    const anpPalette = [
+      { fill: "#4ade80", line: "#bbf7d0" },
+      { fill: "#2dd4bf", line: "#99f6e4" },
+      { fill: "#a3e635", line: "#d9f99d" },
+      { fill: "#38bdf8", line: "#bae6fd" }
+    ];
+
+    anpLayersList.innerHTML = "";
+
+    (anpGeoJSON.features || []).forEach((feature, idx) => {
+      const p = feature.properties || {};
+      const nombre = p.NOMBRE || `ANP ${idx + 1}`;
+      const colors = anpPalette[idx % anpPalette.length];
+      const sourceId = `anp-source-${idx}`;
+      const fillId = `anp-fill-${idx}`;
+      const outlineId = `anp-outline-${idx}`;
+      const singleFC = { type: "FeatureCollection", features: [feature] };
+
+      map.addSource(sourceId, { type: "geojson", data: singleFC });
+
+      map.addLayer({
+        id: fillId,
+        type: "fill",
+        source: sourceId,
+        paint: {
+          "fill-color": colors.fill,
+          "fill-opacity": 0.25
+        }
+      });
+
+      map.addLayer({
+        id: outlineId,
+        type: "line",
+        source: sourceId,
+        paint: {
+          "line-color": colors.line,
+          "line-width": 2.6
+        }
+      });
+
+      map.on("click", fillId, (e) => {
+        if (isPickingLocation) return;
+        const sup = p.SUPHA_DEC
+          ? `${Number(p.SUPHA_DEC).toLocaleString("es-MX", { maximumFractionDigits: 2 })} ha`
+          : "N/D";
+        const area = p.AREA
+          ? `${Number(p.AREA).toLocaleString("es-MX", { maximumFractionDigits: 2 })} ha`
+          : "";
+        const perim = p.PERIMETRO ? `${(Number(p.PERIMETRO) / 1000).toFixed(2)} km` : "";
+
+        new maplibregl.Popup({ closeOnClick: true })
+          .setLngLat(e.lngLat)
+          .setHTML(`
+            <div class="popup-box">
+              <span class="popup-badge" style="background:${colors.fill}33;color:${colors.line};">${p.CAT_DEC || "ANP"} · ${p.TIPO || ""}</span>
+              <h4>${nombre}</h4>
+              <p><strong>Municipio:</strong> ${p.MUN_DEC || "Toluca"}, ${p.ENTIDAD || "Estado de México"}</p>
+              <p><strong>Superficie decreto:</strong> ${sup} ${area ? `(calc: ${area})` : ""}</p>
+              ${perim ? `<p><strong>Perímetro:</strong> ${perim}</p>` : ""}
+              <p><strong>Último decreto:</strong> ${p.ULT_DEC || "N/D"}</p>
+              <p><strong>Fuente:</strong> ${p.FUENTE || "CEPANAF / ANP Estatales"}</p>
+              <div>
+                ${p.ENLACE_DEC ? `<a href="${p.ENLACE_DEC}" target="_blank" rel="noopener noreferrer">Decreto PDF &rarr;</a>` : ""}
+                ${p.ENLACE_PMA ? `<a href="${p.ENLACE_PMA}" target="_blank" rel="noopener noreferrer">Programa de Manejo &rarr;</a>` : ""}
+              </div>
+            </div>
+          `)
+          .addTo(map);
+      });
+
+      map.on("mouseenter", fillId, () => {
+        if (!isPickingLocation) map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", fillId, () => {
+        if (!isPickingLocation) map.getCanvas().style.cursor = "";
+      });
+
+      // Fila individual en el panel de capas con nombre del ANP, checkbox y botón Ir
+      const haLabel = p.SUPHA_DEC ? `${Number(p.SUPHA_DEC).toLocaleString("es-MX", { maximumFractionDigits: 1 })} ha` : "";
+      const row = document.createElement("div");
+      row.className = "anp-layer-row";
+      row.innerHTML = `
+        <label class="layer-check">
+          <input type="checkbox" checked data-anp-toggle="${idx}">
+          <span class="swatch" style="background:${colors.fill}55;border:2px solid ${colors.line};"></span>
+          <span class="anp-layer-name">
+            <strong title="${nombre}">${nombre}</strong>
+            <small>${p.CAT_DEC || "ANP"} · ${haLabel}</small>
+          </span>
+        </label>
+        <button type="button" class="anp-zoom-btn" data-anp-zoom="${idx}" title="Acercar a ${nombre}">Ir</button>
+      `;
+
+      row.querySelector(`[data-anp-toggle="${idx}"]`).addEventListener("change", (ev) => {
+        const v = ev.target.checked ? "visible" : "none";
+        if (map.getLayer(fillId)) map.setLayoutProperty(fillId, "visibility", v);
+        if (map.getLayer(outlineId)) map.setLayoutProperty(outlineId, "visibility", v);
+      });
+
+      row.querySelector(`[data-anp-zoom="${idx}"]`).addEventListener("click", () => {
+        fitGeoJSONBounds(singleFC);
+      });
+
+      anpLayersList.appendChild(row);
+    });
+
+    fitGeoJSONBounds(anpGeoJSON);
+  }
+
+  function fitGeoJSONBounds(fc) {
+    const bounds = new maplibregl.LngLatBounds();
+    const walk = (coords) => {
+      if (typeof coords[0] === "number") {
+        bounds.extend([coords[0], coords[1]]);
+      } else {
+        coords.forEach(walk);
+      }
+    };
+    (fc.features || []).forEach((f) => {
+      if (f.geometry?.coordinates) walk(f.geometry.coordinates);
+    });
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 60, maxZoom: 15.5, duration: 900 });
+    }
+  }
+
+  btnFitAllANP.addEventListener("click", () => {
+    if (anpGeoJSON) fitGeoJSONBounds(anpGeoJSON);
+  });
+
+  // Toggles de capas
+  chkMunicipal.addEventListener("change", (e) => {
+    map.setLayoutProperty("inegi-municipal-layer", "visibility", e.target.checked ? "visible" : "none");
+  });
+
+  chkEstatal.addEventListener("change", (e) => {
+    map.setLayoutProperty("inegi-estatal-layer", "visibility", e.target.checked ? "visible" : "none");
+  });
+
+  chkGBIF.addEventListener("change", (e) => {
+    if (map.getLayer("gbif-points")) {
+      map.setLayoutProperty("gbif-points", "visibility", e.target.checked ? "visible" : "none");
+    }
+  });
+
+  chkReports.addEventListener("change", (e) => {
+    const v = e.target.checked ? "visible" : "none";
+    if (map.getLayer("reports-points")) map.setLayoutProperty("reports-points", "visibility", v);
+    if (map.getLayer("reports-halo")) map.setLayoutProperty("reports-halo", "visibility", v);
+  });
+
+  // Cargar GeoJSON adicional del usuario
+  customGeojsonInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const fc = JSON.parse(String(reader.result));
+        if (map.getLayer("custom-fill")) map.removeLayer("custom-fill");
+        if (map.getLayer("custom-line")) map.removeLayer("custom-line");
+        if (map.getSource("custom-user-geojson")) map.removeSource("custom-user-geojson");
+
+        map.addSource("custom-user-geojson", { type: "geojson", data: fc });
+        map.addLayer({
+          id: "custom-fill",
+          type: "fill",
+          source: "custom-user-geojson",
+          paint: { "fill-color": "#c084fc", "fill-opacity": 0.2 }
+        });
+        map.addLayer({
+          id: "custom-line",
+          type: "line",
+          source: "custom-user-geojson",
+          paint: { "line-color": "#e879f9", "line-width": 2.5 }
+        });
+        fitGeoJSONBounds(fc);
+      } catch {
+        alert("El archivo seleccionado no es un GeoJSON válido.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // ========================================================================
+  // 6. Capa de Biodiversidad (GBIF en Vivo + Registros Ciudadanos Flora/Fauna)
+  // ========================================================================
+  function loadCitizenBio() {
+    try {
+      const saved = localStorage.getItem(BIO_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  }
+
+  function saveCitizenBio() {
+    try {
+      localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify(citizenBioRecords));
+    } catch {}
+  }
+
+  function classifyTaxon(rec) {
+    if (rec.group) return rec.group;
+    if (rec.kingdom === "Plantae") return "Plantae";
+    if (rec.class === "Aves") return "Aves";
+    if (rec.class === "Insecta") return "Insecta";
+    if (rec.kingdom === "Fungi") return "Fungi";
+    return "Other";
+  }
+
+  function taxonColor(group) {
+    return (
+      {
+        Plantae: "#4ade80",
+        Aves: "#38bdf8",
+        Insecta: "#facc15",
+        Fungi: "#f472b6",
+        Other: "#fb923c"
+      }[group] || "#fb923c"
+    );
+  }
+
+  function setupGBIFLayer() {
+    map.addSource("gbif-source", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] }
+    });
+
+    map.addLayer({
+      id: "gbif-points",
+      type: "circle",
+      source: "gbif-source",
+      paint: {
+        "circle-radius": ["case", ["==", ["get", "isCitizen"], true], 7.5, 5.5],
+        "circle-color": ["get", "color"],
+        "circle-stroke-color": ["case", ["==", ["get", "isCitizen"], true], "#ffffff", "#0c120d"],
+        "circle-stroke-width": ["case", ["==", ["get", "isCitizen"], true], 2.2, 1.4],
+        "circle-opacity": 0.94
+      }
+    });
+
+    map.on("click", "gbif-points", (e) => {
+      if (isPickingLocation) return;
+      const f = e.features?.[0];
+      if (!f) return;
+      const p = f.properties;
+      const isCitizen = p.isCitizen === true || p.isCitizen === "true";
+
+      const popup = new maplibregl.Popup({ closeOnClick: true })
+        .setLngLat(f.geometry.coordinates)
+        .setHTML(`
+          <div class="popup-box">
+            <span class="popup-badge" style="background:${isCitizen ? "rgba(168,85,247,0.25)" : "rgba(56,189,248,0.2)"};color:${isCitizen ? "#e9d5ff" : "#bae6fd"};">
+              ${isCitizen ? "Registro Ciudadano INEETSI" : "GBIF En Vivo"}
+            </span>
+            ${p.media ? `<img src="${p.media}" alt="${p.sciName}" loading="lazy">` : ""}
+            <h4>${p.commonName ? `${p.commonName}` : `<em>${p.sciName}</em>`}</h4>
+            ${p.commonName && p.sciName && p.commonName !== p.sciName ? `<p><em>${p.sciName}</em></p>` : ""}
+            <p><strong>Grupo:</strong> ${p.groupLabel}</p>
+            ${p.family ? `<p><strong>Familia:</strong> ${p.family}</p>` : ""}
+            ${p.notes ? `<p>${p.notes}</p>` : ""}
+            <p><strong>Fecha:</strong> ${p.date} · <strong>Por:</strong> ${p.source}</p>
+            ${
+              isCitizen
+                ? `<button type="button" class="btn-del-report" data-del-bio="${p.key}">Eliminar registro ciudadano</button>`
+                : `<a href="${p.url}" target="_blank" rel="noopener noreferrer">Ver en GBIF &rarr;</a>`
+            }
+          </div>
+        `)
+        .addTo(map);
+
+      if (isCitizen) {
+        setTimeout(() => {
+          const delBtn = document.querySelector(`[data-del-bio="${p.key}"]`);
+          if (delBtn) {
+            delBtn.addEventListener("click", () => {
+              citizenBioRecords = citizenBioRecords.filter((r) => String(r.key) !== String(p.key));
+              saveCitizenBio();
+              renderGBIF();
+              popup.remove();
+            });
+          }
+        }, 30);
+      }
+    });
+
+    map.on("mouseenter", "gbif-points", () => {
+      if (!isPickingLocation) map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "gbif-points", () => {
+      if (!isPickingLocation) map.getCanvas().style.cursor = "";
+    });
+  }
+
+  function renderGBIF() {
+    const combined = [...citizenBioRecords, ...allGbifRecords];
+
+    const filtered =
+      activeTaxon === "all"
+        ? combined
+        : activeTaxon === "citizen"
+          ? citizenBioRecords
+          : combined.filter((r) => classifyTaxon(r) === activeTaxon);
+
+    const uniqueSpecies = new Set(
+      filtered.map((r) => r.species || r.scientificName || r.commonName).filter(Boolean)
+    );
+
+    gbifTotal.textContent = String(filtered.length);
+    gbifSpecies.textContent = String(uniqueSpecies.size);
+    tabGbifCount.textContent = String(combined.length);
+
+    if (allGbifRecords.length > 0 || citizenBioRecords.length > 0) {
+      statusGBIF.textContent = `Biodiversidad: ${combined.length} registros`;
+      statusGBIF.classList.add("ok");
+    }
+
+    const features = filtered
+      .filter((r) => typeof r.decimalLatitude === "number" && typeof r.decimalLongitude === "number")
+      .map((r) => {
+        const group = classifyTaxon(r);
+        const isCitizen = Boolean(r.isCitizen);
+        const sciName = r.species || r.scientificName || r.commonName || "Especie sin determinar";
+        const media =
+          r.photo ||
+          r.media?.find((m) => m.type === "StillImage" && m.identifier)?.identifier ||
+          "";
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [r.decimalLongitude, r.decimalLatitude] },
+          properties: {
+            key: String(r.key),
+            isCitizen,
+            commonName: r.commonName || r.vernacularName || "",
+            sciName,
+            group,
+            groupLabel: isCitizen
+              ? group === "Plantae"
+                ? "Flora"
+                : group === "Other"
+                  ? "Fauna / Otros"
+                  : group
+              : `${r.kingdom || ""} ${r.class ? "· " + r.class : ""}`.trim(),
+            family: r.family || "",
+            notes: r.notes || "",
+            date: r.eventDate ? String(r.eventDate).slice(0, 10) : "Sin fecha",
+            source: r.observer || r.institutionCode || "GBIF",
+            media,
+            color: taxonColor(group),
+            url:
+              !isCitizen && r.key && r.key > 10000000
+                ? `https://www.gbif.org/occurrence/${r.key}`
+                : "https://www.gbif.org/"
+          }
+        };
+      });
+
+    const src = map.getSource("gbif-source");
+    if (src) src.setData({ type: "FeatureCollection", features });
+
+    if (features.length === 0) {
+      gbifRecordsList.innerHTML = `<p class="empty-msg">No hay registros en este filtro todavía.</p>`;
+      return;
+    }
+
+    gbifRecordsList.innerHTML = features
+      .slice(0, 50)
+      .map(
+        (f, i) => `
+        <button type="button" class="record-item" data-gidx="${i}">
+          <div class="record-title">
+            <span class="record-title-left">
+              <i class="dot ${f.properties.isCitizen ? "dot-citizen" : "dot-" + f.properties.group.toLowerCase()}"></i>
+              <span>${f.properties.commonName ? f.properties.commonName : `<em>${f.properties.sciName}</em>`}</span>
+            </span>
+          </div>
+          <div class="record-sub">${f.properties.isCitizen ? "Ciudadano · " : ""}${f.properties.family || f.properties.groupLabel} · ${f.properties.date}</div>
+        </button>
+      `
+      )
+      .join("");
+
+    gbifRecordsList.querySelectorAll(".record-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const f = features[Number(btn.dataset.gidx)];
+        if (!f) return;
+        map.flyTo({ center: f.geometry.coordinates, zoom: 15.2, duration: 750 });
+      });
+    });
+  }
+
+  async function fetchGBIFData() {
+    statusGBIF.textContent = "Biodiversidad: consultando…";
+    statusGBIF.classList.remove("ok");
+    const wkt =
+      "POLYGON((-99.735 19.268,-99.655 19.268,-99.655 19.335,-99.735 19.335,-99.735 19.268))";
+    const url = `https://api.gbif.org/v1/occurrence/search?geometry=${encodeURIComponent(
+      wkt
+    )}&hasCoordinate=true&hasGeospatialIssue=false&limit=200`;
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data.results) && data.results.length > 0) {
+        allGbifRecords = data.results;
+      } else {
+        throw new Error("Empty");
+      }
+    } catch {
+      allGbifRecords = window.INEETSI_GEO?.gbifFallbackRecords || [];
+    }
+    renderGBIF();
+  }
+
+  gbifTaxonChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      gbifTaxonChips.forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      activeTaxon = chip.dataset.taxon;
+      renderGBIF();
+    });
+  });
+
+  btnReloadGBIF.addEventListener("click", fetchGBIFData);
+
+  if (btnToggleBioForm && bioFormWrap) {
+    btnToggleBioForm.addEventListener("click", () => {
+      const hidden = bioFormWrap.style.display === "none";
+      bioFormWrap.style.display = hidden ? "block" : "none";
+      btnToggleBioForm.textContent = hidden ? "Ocultar" : "Mostrar formulario";
+    });
+  }
+
+  if (btnPickBioOnMap) {
+    btnPickBioOnMap.addEventListener("click", () => {
+      if (isPickingLocation && pickTarget === "bio") disablePickingMode();
+      else enablePickingMode("bio");
+    });
+  }
+
+  if (btnBioGPS) {
+    btnBioGPS.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        bioFeedback.textContent = "Tu navegador no soporta geolocalización GPS.";
+        return;
+      }
+      bioPickedCoords.textContent = "Obteniendo ubicación GPS…";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setPickedLocation(latitude, longitude, "bio");
+          map.flyTo({ center: [longitude, latitude], zoom: 15 });
+        },
+        () => {
+          bioPickedCoords.textContent = "No se pudo obtener GPS. Usa 'Marcar avistamiento en mapa'.";
+        }
+      );
+    });
+  }
+
+  if (bioCitizenForm) {
+    bioCitizenForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!bioLat.value || !bioLng.value) {
+        bioFeedback.textContent = "Primero marca la ubicación en el mapa o usa el botón GPS.";
+        return;
+      }
+
+      const photoInput = document.getElementById("bioPhoto");
+      const file = photoInput.files?.[0];
+
+      const finalizeBio = (photoDataUrl) => {
+        const group = document.getElementById("bioGroup").value;
+        const commonName = document.getElementById("bioCommonName").value.trim();
+        const sciName = document.getElementById("bioSciName").value.trim();
+        const observer = document.getElementById("bioObserver").value.trim() || "Ciencia Ciudadana";
+        const notes = document.getElementById("bioNotes").value.trim();
+
+        const newBio = {
+          key: `bio-${Date.now()}`,
+          isCitizen: true,
+          group,
+          commonName,
+          scientificName: sciName || commonName,
+          species: sciName || commonName,
+          observer,
+          notes,
+          eventDate: new Date().toISOString().slice(0, 10),
+          decimalLatitude: Number(bioLat.value),
+          decimalLongitude: Number(bioLng.value),
+          photo: photoDataUrl || ""
+        };
+
+        citizenBioRecords.unshift(newBio);
+        saveCitizenBio();
+        renderGBIF();
+
+        if (tempPickMarker) {
+          tempPickMarker.remove();
+          tempPickMarker = null;
+        }
+        bioCitizenForm.reset();
+        bioLat.value = "";
+        bioLng.value = "";
+        bioPickedCoords.textContent = "Avistamiento guardado. Puedes marcar otro punto cuando desees.";
+        bioFeedback.textContent = `¡Gracias! "${commonName}" se agregó al mapa de Biodiversidad.`;
+        map.flyTo({ center: [newBio.decimalLongitude, newBio.decimalLatitude], zoom: 15 });
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => finalizeBio(String(reader.result));
+        reader.readAsDataURL(file);
+      } else {
+        finalizeBio("");
+      }
+    });
+  }
+
+  if (btnExportBioGeoJSON) {
+    btnExportBioGeoJSON.addEventListener("click", () => {
+      if (citizenBioRecords.length === 0) {
+        bioFeedback.textContent = "Aún no hay registros ciudadanos de flora/fauna para exportar.";
+        return;
+      }
+      const fc = {
+        type: "FeatureCollection",
+        features: citizenBioRecords.map((r) => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [r.decimalLongitude, r.decimalLatitude] },
+          properties: {
+            id: r.key,
+            grupo: r.group,
+            nombre_comun: r.commonName,
+            nombre_cientifico: r.scientificName,
+            observador: r.observer,
+            notas: r.notes,
+            fecha: r.eventDate
+          }
+        }))
+      };
+      downloadFile("ineetsi_biodiversidad_ciudadana.geojson", JSON.stringify(fc, null, 2), "application/geo+json");
+    });
+  }
+
+  // ========================================================================
+  // 7. Módulo de Cartografía Participativa
+  // ========================================================================
+  function loadReports() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [...SEED_REPORTS];
+  }
+
+  function saveReports() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+    } catch {}
+  }
+
+  function createTriangleImage(fillColor) {
+    const size = 34;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, size, size);
+    ctx.beginPath();
+    ctx.moveTo(size / 2, 4);
+    ctx.lineTo(size - 4, size - 5);
+    ctx.lineTo(4, size - 5);
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    return ctx.getImageData(0, 0, size, size);
+  }
+
+  function setupReportsLayer() {
+    Object.entries(REPORT_CATEGORIES).forEach(([cat, meta]) => {
+      const imgId = `tri-${cat}`;
+      if (!map.hasImage(imgId)) {
+        map.addImage(imgId, createTriangleImage(meta.color));
+      }
+    });
+
+    map.addSource("reports-source", {
+      type: "geojson",
+      data: buildReportsGeoJSON()
+    });
+
+    map.addLayer({
+      id: "reports-halo",
+      type: "circle",
+      source: "reports-source",
+      paint: {
+        "circle-radius": 13,
+        "circle-color": ["get", "color"],
+        "circle-opacity": 0.22
+      }
+    });
+
+    map.addLayer({
+      id: "reports-points",
+      type: "symbol",
+      source: "reports-source",
+      layout: {
+        "icon-image": ["concat", "tri-", ["get", "category"]],
+        "icon-size": 0.72,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true
+      }
+    });
+
+    map.on("click", "reports-points", (e) => {
+      if (isPickingLocation) return;
+      const f = e.features?.[0];
+      if (!f) return;
+      const p = f.properties;
+      const popup = new maplibregl.Popup({ closeOnClick: true })
+        .setLngLat(f.geometry.coordinates)
+        .setHTML(`
+          <div class="popup-box">
+            <span class="popup-badge" style="background:${p.color}33;color:${p.color};">${p.categoryLabel} · ${p.urgency}</span>
+            <h4>${p.title}</h4>
+            ${p.photo ? `<img src="${p.photo}" alt="Evidencia reporte">` : ""}
+            <p>${p.description}</p>
+            <p><strong>Por:</strong> ${p.author} · <strong>Fecha:</strong> ${p.date}</p>
+            <button type="button" class="btn-del-report" data-del-id="${p.id}">Eliminar observación</button>
+          </div>
+        `)
+        .addTo(map);
+
+      setTimeout(() => {
+        const delBtn = document.querySelector(`.btn-del-report[data-del-id="${p.id}"]`);
+        if (delBtn) {
+          delBtn.addEventListener("click", () => {
+            reports = reports.filter((r) => r.id !== p.id);
+            saveReports();
+            renderReportsUI();
+            popup.remove();
+          });
+        }
+      }, 30);
+    });
+
+    map.on("mouseenter", "reports-points", () => {
+      if (!isPickingLocation) map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "reports-points", () => {
+      if (!isPickingLocation) map.getCanvas().style.cursor = "";
+    });
+  }
+
+  function buildReportsGeoJSON() {
+    const filtered =
+      activeReportFilter === "all"
+        ? reports
+        : reports.filter((r) => r.category === activeReportFilter);
+
+    return {
+      type: "FeatureCollection",
+      features: filtered.map((r) => {
+        const meta = REPORT_CATEGORIES[r.category] || REPORT_CATEGORIES.problematica;
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [Number(r.lng), Number(r.lat)] },
+          properties: {
+            id: r.id,
+            category: r.category,
+            categoryLabel: meta.label,
+            color: meta.color,
+            title: r.title,
+            description: r.description,
+            urgency: r.urgency || "Media",
+            author: r.author || "Anónimo",
+            date: r.date,
+            photo: r.photo || ""
+          }
+        };
+      })
+    };
+  }
+
+  function renderReportsUI() {
+    const fc = buildReportsGeoJSON();
+    const src = map.getSource("reports-source");
+    if (src) src.setData(fc);
+
+    tabReportCount.textContent = String(reports.length);
+
+    if (fc.features.length === 0) {
+      citizenReportsList.innerHTML = `<p class="empty-msg">No hay observaciones en esta categoría todavía.</p>`;
+      return;
+    }
+
+    citizenReportsList.innerHTML = fc.features
+      .map(
+        (f) => `
+        <button type="button" class="record-item" data-rid="${f.properties.id}">
+          <div class="record-title">
+            <span class="record-title-left">
+              <i class="dot dot-${f.properties.category}"></i>
+              <span>${f.properties.title}</span>
+            </span>
+          </div>
+          <div class="record-sub">${f.properties.categoryLabel} · ${f.properties.date} · ${f.properties.author}</div>
+        </button>
+      `
+      )
+      .join("");
+
+    citizenReportsList.querySelectorAll(".record-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rep = reports.find((r) => r.id === btn.dataset.rid);
+        if (!rep) return;
+        map.flyTo({ center: [Number(rep.lng), Number(rep.lat)], zoom: 15.2, duration: 750 });
+      });
+    });
+  }
+
+  // Selección de ubicación en el mapa (compartida entre Cartografía Participativa y Biodiversidad)
+  function enablePickingMode(target = "report") {
+    pickTarget = target;
+    isPickingLocation = true;
+    btnPickOnMap.classList.toggle("picking", target === "report");
+    if (btnPickBioOnMap) btnPickBioOnMap.classList.toggle("picking", target === "bio");
+    const bannerSpan = pickBanner.querySelector("span");
+    if (bannerSpan) {
+      bannerSpan.textContent =
+        target === "bio"
+          ? "Haz clic en cualquier punto del mapa para ubicar tu avistamiento de flora o fauna"
+          : "Haz clic en cualquier punto del mapa para ubicar tu reporte ciudadano";
+    }
+    pickBanner.hidden = false;
+    mapEl.classList.add("picking-cursor");
+  }
+
+  function disablePickingMode() {
+    isPickingLocation = false;
+    btnPickOnMap.classList.remove("picking");
+    if (btnPickBioOnMap) btnPickBioOnMap.classList.remove("picking");
+    pickBanner.hidden = true;
+    mapEl.classList.remove("picking-cursor");
+  }
+
+  function setPickedLocation(lat, lng, target = pickTarget) {
+    if (target === "bio") {
+      bioLat.value = lat.toFixed(6);
+      bioLng.value = lng.toFixed(6);
+      bioPickedCoords.textContent = `Avistamiento ubicado: Lat ${lat.toFixed(5)}, Lon ${lng.toFixed(5)}`;
+    } else {
+      repLat.value = lat.toFixed(6);
+      repLng.value = lng.toFixed(6);
+      pickedCoordsDisplay.textContent = `Ubicación seleccionada: Lat ${lat.toFixed(5)}, Lon ${lng.toFixed(5)}`;
+    }
+
+    if (tempPickMarker) tempPickMarker.remove();
+    tempPickMarker = new maplibregl.Marker({ color: target === "bio" ? "#557e48" : "#c47d4e" })
+      .setLngLat([lng, lat])
+      .addTo(map);
+  }
+
+  btnPickOnMap.addEventListener("click", () => {
+    if (isPickingLocation && pickTarget === "report") disablePickingMode();
+    else enablePickingMode("report");
+  });
+
+  btnCancelPick.addEventListener("click", disablePickingMode);
+
+  map.on("click", (e) => {
+    if (!isPickingLocation) return;
+    setPickedLocation(e.lngLat.lat, e.lngLat.lng, pickTarget);
+    disablePickingMode();
+  });
+
+  btnUseGPS.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      reportFeedback.textContent = "Tu navegador no soporta geolocalización GPS.";
+      return;
+    }
+    pickedCoordsDisplay.textContent = "Obteniendo ubicación GPS…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setPickedLocation(latitude, longitude);
+        map.flyTo({ center: [longitude, latitude], zoom: 15 });
+      },
+      () => {
+        pickedCoordsDisplay.textContent = "No se pudo obtener GPS. Usa 'Marcar punto en el mapa'.";
+      }
+    );
+  });
+
+  citizenReportForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!repLat.value || !repLng.value) {
+      reportFeedback.textContent = "Primero marca la ubicación en el mapa o usa el botón GPS.";
+      return;
+    }
+
+    const photoInput = document.getElementById("repPhoto");
+    const file = photoInput.files?.[0];
+
+    const finalizeSave = (photoDataUrl) => {
+      const newRep = {
+        id: `rep-${Date.now()}`,
+        category: document.getElementById("repCategory").value,
+        title: document.getElementById("repTitle").value.trim(),
+        description: document.getElementById("repDesc").value.trim(),
+        urgency: document.getElementById("repUrgency").value,
+        author: document.getElementById("repAuthor").value.trim() || "Anónimo",
+        date: new Date().toISOString().slice(0, 10),
+        lat: Number(repLat.value),
+        lng: Number(repLng.value),
+        photo: photoDataUrl || ""
+      };
+
+      reports.unshift(newRep);
+      saveReports();
+      renderReportsUI();
+
+      if (tempPickMarker) {
+        tempPickMarker.remove();
+        tempPickMarker = null;
+      }
+      citizenReportForm.reset();
+      repLat.value = "";
+      repLng.value = "";
+      pickedCoordsDisplay.textContent = "Reporte guardado. Puedes marcar otro punto cuando desees.";
+      reportFeedback.textContent = "¡Observación ciudadana agregada al mapa participativo!";
+      map.flyTo({ center: [newRep.lng, newRep.lat], zoom: 14.8 });
+    };
+
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => finalizeSave(String(reader.result));
+      reader.readAsDataURL(file);
+    } else {
+      finalizeSave("");
+    }
+  });
+
+  reportFilterChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      reportFilterChips.forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      activeReportFilter = chip.dataset.rcat;
+      renderReportsUI();
+    });
+  });
+
+  // Exportar Cartografía Participativa a GeoJSON / CSV para QGIS
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  btnExportGeoJSON.addEventListener("click", () => {
+    const fc = {
+      type: "FeatureCollection",
+      features: reports.map((r) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [r.lng, r.lat] },
+        properties: {
+          id: r.id,
+          categoria: r.category,
+          titulo: r.title,
+          descripcion: r.description,
+          prioridad: r.urgency,
+          autor: r.author,
+          fecha: r.date
+        }
+      }))
+    };
+    downloadFile("ineetsi_cartografia_participativa.geojson", JSON.stringify(fc, null, 2), "application/geo+json");
+  });
+
+  btnExportCSV.addEventListener("click", () => {
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = "id,categoria,titulo,descripcion,prioridad,autor,fecha,lat,lng";
+    const rows = reports.map((r) =>
+      [r.id, r.category, r.title, r.description, r.urgency, r.author, r.date, r.lat, r.lng]
+        .map(esc)
+        .join(",")
+    );
+    downloadFile("ineetsi_cartografia_participativa.csv", [header, ...rows].join("\n"), "text/csv;charset=utf-8;");
+  });
+
+  // HUD de coordenadas y zoom
+  map.on("mousemove", (e) => {
+    hudCoords.textContent = `Lat: ${e.lngLat.lat.toFixed(4)}, Lon: ${e.lngLat.lng.toFixed(4)} · Zoom: ${map.getZoom().toFixed(1)}`;
+  });
+  map.on("zoom", () => {
+    const c = map.getCenter();
+    hudCoords.textContent = `Lat: ${c.lat.toFixed(4)}, Lon: ${c.lng.toFixed(4)} · Zoom: ${map.getZoom().toFixed(1)}`;
+  });
+}
