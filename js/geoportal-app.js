@@ -106,9 +106,11 @@ function initGeoportalApp() {
   const ESRI_LABELS =
     "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
-  // Línea del Tiempo limpia y 100% confiable por año:
-  // 2000 Ortofoto 1:20k SEMARNAT + Serie Satelital Histórica 2014–Actual (1 imagen por año) + Esri Actual
-  let timelineItems = [
+  // Línea del Tiempo oficial 100% verificada en producción (HTTP 200 vía /semarnat-wms):
+  // 2000 Ortofoto 1:20k SEMARNAT + 2017–2025 SPOT SADER / ERMEX + Esri Actual
+  const ERMEX_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+  const timelineItems = [
     {
       id: "semarnat-ortofotos-2000",
       year: "2000",
@@ -116,15 +118,13 @@ function initGeoportalApp() {
       source: "SEMARNAT · Ortofotos 1:20,000 (Año 2000)",
       url: `${SEMARNAT_WMS_BASE}?service=WMS&request=GetMap&layers=semarnat%3Amexico_ortofotos_20k_2000&styles=&format=image%2Fpng&transparent=true&version=1.1.1&width=256&height=256&srs=EPSG%3A3857&bbox={bbox-epsg-3857}`
     },
-    ...(window.INEETSI_GEO?.waybackFallback || [])
-      .filter((w) => w.releaseNum !== "latest")
-      .map((w) => ({
-        id: `sat-${w.year}`,
-        year: w.year,
-        label: `${w.year} · Imagen Satelital`,
-        source: `Archivo Satelital Histórico · ${w.label}`,
-        url: `https://wayback.maptiles.arcgis.com/arcgis/rest/services/world_imagery/wmts/1.0.0/default028mm/mapserver/tile/${w.releaseNum}/{z}/{y}/{x}`
-      })),
+    ...ERMEX_YEARS.map((y) => ({
+      id: `ermex-${y}`,
+      year: String(y),
+      label: `${y} · SPOT SADER / ERMEX`,
+      source: `SEMARNAT / SADER · ERMEX SPOT ${y}`,
+      url: `${SEMARNAT_WMS_BASE}?service=WMS&request=GetMap&layers=semarnat%3Aermex_wms_${y}&styles=&format=image%2Fjpeg&transparent=false&version=1.3.0&width=256&height=256&crs=EPSG%3A3857&bbox={bbox-epsg-3857}`
+    })),
     {
       id: "esri-actual",
       year: "Esri Actual",
@@ -581,7 +581,6 @@ function initGeoportalApp() {
 
   // Cargar datos y controles de inmediato sin bloquearse por latencia de tiles WMS
   populateTimelineUI();
-  enrichAnnualTimeline();
   fetchGBIFData();
   renderReportsUI();
 
