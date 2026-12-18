@@ -85,6 +85,9 @@ function initGeoportalApp() {
   const INEGI_CACHE_WMS = useProxy
     ? `${window.location.origin}/inegi-cache-wms`
     : "https://gaiamapas1.inegi.org.mx/mdmCache/service/wms";
+  const SEMARNAT_WMS_BASE = useProxy
+    ? `${window.location.origin}/semarnat-wms`
+    : "https://app.semarnat.gob.mx/nodeforestacion/geoserver-proxy";
 
   const wmsTile = (base, layers, transparent = false, extra = "") =>
     `${base}?${extra ? extra + "&" : ""}SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layers}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png${
@@ -104,14 +107,14 @@ function initGeoportalApp() {
     "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
   // Línea del Tiempo limpia y 100% confiable por año:
-  // 1995 Ortofoto INEGI (HTTP 200 vía /inegi-wms) + Serie Satelital Histórica 2014–2025 (1 imagen por año) + Esri Actual
+  // 2000 Ortofoto 1:20k SEMARNAT + Serie Satelital Histórica 2014–Actual (1 imagen por año) + Esri Actual
   let timelineItems = [
     {
-      id: "inegi-ortofotos",
-      year: "1995",
-      label: "1995 · Ortofoto INEGI",
-      source: "INEGI · Ortofoto Digital",
-      url: wmsTile(INEGI_WMS_BASE, "Ortofotos", false)
+      id: "semarnat-ortofotos-2000",
+      year: "2000",
+      label: "2000 · Ortofoto 1:20k (SEMARNAT)",
+      source: "SEMARNAT · Ortofotos 1:20,000 (Año 2000)",
+      url: `${SEMARNAT_WMS_BASE}?service=WMS&request=GetMap&layers=semarnat%3Amexico_ortofotos_20k_2000&styles=&format=image%2Fpng&transparent=true&version=1.1.1&width=256&height=256&srs=EPSG%3A3857&bbox={bbox-epsg-3857}`
     },
     ...(window.INEETSI_GEO?.waybackFallback || [])
       .filter((w) => w.releaseNum !== "latest")
