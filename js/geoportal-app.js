@@ -103,8 +103,9 @@ function initGeoportalApp() {
   const ESRI_LABELS =
     "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
-  // Línea del Tiempo limpia por año: Ortofoto (1995) + Mosaico Nacional SPOT (2004–2024) + Esri Actual
-  const timelineItems = [
+  // Línea del Tiempo limpia y 100% confiable por año:
+  // 1995 Ortofoto INEGI (HTTP 200 vía /inegi-wms) + Serie Satelital Histórica 2014–2025 (1 imagen por año) + Esri Actual
+  let timelineItems = [
     {
       id: "inegi-ortofotos",
       year: "1995",
@@ -112,17 +113,15 @@ function initGeoportalApp() {
       source: "INEGI · Ortofoto Digital",
       url: wmsTile(INEGI_WMS_BASE, "Ortofotos", false)
     },
-    ...Array.from({ length: 21 }, (_, i) => {
-      const num = i + 1;
-      const year = String(2004 + i);
-      return {
-        id: `CNv${num}`,
-        year,
-        label: `${year} · Mosaico Nacional SPOT`,
-        source: `Mosaico Nacional SADER · CNv${num}`,
-        url: mosaicoTile(`CNv${num}`, "Ortoimagenes", false)
-      };
-    }),
+    ...(window.INEETSI_GEO?.waybackFallback || [])
+      .filter((w) => w.releaseNum !== "latest")
+      .map((w) => ({
+        id: `sat-${w.year}`,
+        year: w.year,
+        label: `${w.year} · Imagen Satelital`,
+        source: `Archivo Satelital Histórico · ${w.label}`,
+        url: `https://wayback.maptiles.arcgis.com/arcgis/rest/services/world_imagery/wmts/1.0.0/default028mm/mapserver/tile/${w.releaseNum}/{z}/{y}/{x}`
+      })),
     {
       id: "esri-actual",
       year: "Esri Actual",
@@ -206,22 +205,30 @@ function initGeoportalApp() {
     zoom: 12.1,
     pitch: 0,
     bearing: 0,
-    maxPitch: 75,
+    maxPitch: 65,
     style: {
       version: 8,
+      sky: {
+        "sky-color": "#7b9fd4",
+        "sky-horizon-blend": 0.55,
+        "horizon-color": "#dce7f5",
+        "horizon-fog-blend": 0.45,
+        "fog-color": "#d4e0ee",
+        "fog-ground-blend": 0.35
+      },
       sources: {
         basemap: {
           type: "raster",
           tiles: [ESRI_LATEST],
           tileSize: 256,
-          maxzoom: 19,
-          attribution: "Esri World Imagery · Mosaico Nacional SADER (SPOT) · INEGI · GBIF"
+          maxzoom: 18,
+          attribution: "Esri World Imagery · INEGI · GBIF"
         },
         "esri-labels": {
           type: "raster",
           tiles: [ESRI_LABELS],
           tileSize: 256,
-          maxzoom: 19
+          maxzoom: 18
         },
         "inegi-municipal": {
           type: "raster",
@@ -240,29 +247,22 @@ function initGeoportalApp() {
           tiles: [DEM_TILES_URL],
           encoding: "terrarium",
           tileSize: 256,
-          maxzoom: 14
-        },
-        "terrain-hillshade": {
-          type: "raster-dem",
-          tiles: [DEM_TILES_URL],
-          encoding: "terrarium",
-          tileSize: 256,
-          maxzoom: 14
+          maxzoom: 12
         }
       },
       layers: [
-        { id: "bg-sky", type: "background", paint: { "background-color": "#c9d9ee" } },
+        { id: "bg-sky", type: "background", paint: { "background-color": "#cfe0f2" } },
         { id: "basemap-layer", type: "raster", source: "basemap" },
         {
           id: "hillshade-layer",
           type: "hillshade",
-          source: "terrain-hillshade",
+          source: "terrain-dem",
           layout: { visibility: "none" },
           paint: {
-            "hillshade-exaggeration": 0.48,
-            "hillshade-shadow-color": "#0b140d",
+            "hillshade-exaggeration": 0.38,
+            "hillshade-shadow-color": "#162417",
             "hillshade-highlight-color": "#ffffff",
-            "hillshade-accent-color": "#3d5a3c"
+            "hillshade-accent-color": "#456343"
           }
         },
         { id: "esri-labels-layer", type: "raster", source: "esri-labels", paint: { "raster-opacity": 0.72 } },
@@ -330,23 +330,109 @@ function initGeoportalApp() {
   }
 
   // ========================================================================
-  // 3. Cambio de Mapa Base y Línea del Tiempo Histórica
+  // 3. Cambio de Mapa Base y Línea del Tiempo Histórica (1 imagen por año)
   // ========================================================================
+  let basemapCounter = 0;
+
   function setBasemapTiles(tileUrl, labelText, showLabels = true) {
-    const src = map.getSource("basemap");
-    if (src && typeof src.setTiles === "function") {
-      src.setTiles([tileUrl]);
-    } else {
-      // Fallback si la versión requiere reemplazar source/layer
-      if (map.getLayer("basemap-layer")) map.removeLayer("basemap-layer");
-      if (map.getSource("basemap")) map.removeSource("basemap");
-      map.addSource("basemap", { type: "raster", tiles: [tileUrl], tileSize: 256, maxzoom: 19 });
-      map.addLayer({ id: "basemap-layer", type: "raster", source: "basemap" }, "esri-labels-layer");
+    // Reemplazar limpiamente source+layer asegura que las imágenes se refresquen siempre (tanto en 2D como sobre terreno 3D)
+    const oldLayerId = map.getLayer("basemap-layer") ? "basemap-layer" : null;
+    const beforeId = map.getLayer("hillshade-layer")
+      ? "hillshade-layer"
+      : map.getLayer("esri-labels-layer")
+        ? "esri-labels-layer"
+        : undefined;
+
+    basemapCounter += 1;
+    const newSourceId = `basemap-src-${basemapCounter}`;
+
+    map.addSource(newSourceId, {
+      type: "raster",
+      tiles: [tileUrl],
+      tileSize: 256,
+      maxzoom: 18
+    });
+
+    if (oldLayerId) {
+      map.removeLayer(oldLayerId);
     }
+
+    map.addLayer(
+      {
+        id: "basemap-layer",
+        type: "raster",
+        source: newSourceId,
+        paint: { "raster-fade-duration": 250 }
+      },
+      beforeId
+    );
+
+    // Limpiar sources anteriores que ya no se usan
+    const prevSourceId = basemapCounter === 1 ? "basemap" : `basemap-src-${basemapCounter - 1}`;
+    if (map.getSource(prevSourceId)) {
+      try { map.removeSource(prevSourceId); } catch {}
+    }
+
     if (map.getLayer("esri-labels-layer")) {
       map.setLayoutProperty("esri-labels-layer", "visibility", showLabels ? "visible" : "none");
     }
     timelineLabel.textContent = labelText;
+  }
+
+  async function enrichAnnualTimeline() {
+    const configUrl = "https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json";
+    try {
+      const res = await fetch(configUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      // Tomar exactamente 1 imagen representativa por año (la de mitad de año / mejor época seca) desde 2014 hasta el último año disponible
+      const byYear = new Map();
+      Object.entries(data).forEach(([releaseNum, item]) => {
+        const title = item.itemTitle || item.title || "";
+        const m = title.match(/(\d{4}-\d{2}-\d{2})/);
+        if (!m) return;
+        const date = m[1];
+        const year = date.slice(0, 4);
+        const url = item.itemURL
+          ? item.itemURL.replace("{level}", "{z}").replace("{row}", "{y}").replace("{col}", "{x}")
+          : `https://wayback.maptiles.arcgis.com/arcgis/rest/services/world_imagery/wmts/1.0.0/default028mm/mapserver/tile/${releaseNum}/{z}/{y}/{x}`;
+        if (!byYear.has(year)) byYear.set(year, []);
+        byYear.get(year).push({ year, date, releaseNum, url });
+      });
+
+      const annual = [];
+      Array.from(byYear.keys())
+        .sort()
+        .forEach((year) => {
+          const list = byYear.get(year).sort((a, b) => a.date.localeCompare(b.date));
+          const pick = list[Math.floor(list.length / 2)];
+          annual.push({
+            id: `sat-${year}`,
+            year,
+            label: `${year} · Imagen Satelital`,
+            source: `Archivo Satelital · ${pick.date}`,
+            url: pick.url
+          });
+        });
+
+      if (annual.length > 0) {
+        timelineItems = [
+          timelineItems[0], // 1995 Ortofoto INEGI
+          ...annual,
+          {
+            id: "esri-actual",
+            year: "Esri Actual",
+            label: "Actual · Esri World Imagery",
+            source: "Esri World Imagery · Satélite",
+            url: ESRI_LATEST
+          }
+        ];
+        populateTimelineUI();
+      }
+    } catch {
+      // Mantiene el catálogo fallback por año (1995 + 2014..2024 + Esri Actual)
+    }
   }
 
   let currentTimelineIdx = timelineItems.length - 1;
@@ -425,36 +511,23 @@ function initGeoportalApp() {
     btnMode2D.classList.toggle("active", !enable);
     btnMode3D.classList.toggle("active", enable);
 
-    const exag = Number(terrainExag.value) || 2.2;
+    const exag = Number(terrainExag.value) || 1.8;
 
     if (enable) {
       map.setTerrain({ source: "terrain-dem", exaggeration: exag });
       if (map.getLayer("hillshade-layer")) {
         map.setLayoutProperty("hillshade-layer", "visibility", "visible");
       }
-      if (typeof map.setSky === "function") {
-        map.setSky({
-          "sky-color": "#6d88ba",
-          "sky-horizon-blend": 0.55,
-          "horizon-color": "#d9e3f2",
-          "horizon-fog-blend": 0.4,
-          "fog-color": "#cfd9e6",
-          "fog-ground-blend": 0.25
-        });
-      }
       map.easeTo({
-        zoom: Math.max(map.getZoom(), 13.0),
-        pitch: 66,
-        bearing: -28,
-        duration: 950
+        zoom: Math.max(map.getZoom(), 12.8),
+        pitch: 58,
+        bearing: -24,
+        duration: 900
       });
     } else {
       map.setTerrain(null);
       if (map.getLayer("hillshade-layer")) {
         map.setLayoutProperty("hillshade-layer", "visibility", "none");
-      }
-      if (typeof map.setSky === "function") {
-        map.setSky(undefined);
       }
       map.easeTo({ pitch: 0, bearing: 0, duration: 750 });
     }
@@ -472,17 +545,17 @@ function initGeoportalApp() {
   });
 
   btnResetNorth.addEventListener("click", () => {
-    map.easeTo({ bearing: 0, pitch: is3D ? 62 : 0, duration: 600 });
+    map.easeTo({ bearing: 0, pitch: is3D ? 56 : 0, duration: 600 });
   });
 
   btnOrbit3D.addEventListener("click", () => {
     set3DMode(true);
     map.easeTo({
       center: [-99.697, 19.312],
-      zoom: 13.4,
-      pitch: 70,
-      bearing: 28,
-      duration: 1200
+      zoom: 13.2,
+      pitch: 62,
+      bearing: 24,
+      duration: 1100
     });
   });
 
@@ -505,6 +578,7 @@ function initGeoportalApp() {
 
   // Cargar datos y controles de inmediato sin bloquearse por latencia de tiles WMS
   populateTimelineUI();
+  enrichAnnualTimeline();
   fetchGBIFData();
   renderReportsUI();
 

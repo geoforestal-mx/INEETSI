@@ -34,7 +34,7 @@
 
     <div class="gp-top-controls">
       <div class="gp-status-group">
-        <span class="status-chip ok" id="statusMosaico">Mosaico Nacional: CNv1–CNv21</span>
+        <span class="status-chip ok" id="statusMosaico">Serie Histórica: 1995–Actual</span>
         <span class="status-chip" id="statusGBIF">Biodiversidad: cargando…</span>
       </div>
 
@@ -83,13 +83,13 @@
           <label class="layer-check">
             <input type="checkbox" id="chkMunicipal" checked>
             <span class="swatch swatch-muni"></span>
-            <span>Límite Municipal (Mosaico Nacional / INEGI)</span>
+            <span>Límite Municipal (INEGI WMS c101)</span>
           </label>
 
           <label class="layer-check">
             <input type="checkbox" id="chkEstatal">
             <span class="swatch swatch-estatal"></span>
-            <span>Límite Estatal (Mosaico Nacional / INEGI)</span>
+            <span>Límite Estatal (INEGI WMS c100)</span>
           </label>
 
           <label class="layer-check">
@@ -113,7 +113,7 @@
           </div>
         </div>
 
-        <!-- 2. Línea del tiempo limpia por año: Ortofoto + Mosaico Nacional SPOT (2004–2024) + Esri Actual -->
+        <!-- 2. Línea del tiempo limpia por año: 1995 Ortofoto INEGI + Serie Satelital 2014–Actual -->
         <div class="gp-card">
           <div class="gp-card-head">
             <h2>Línea del Tiempo por Año</h2>
@@ -129,11 +129,11 @@
             <button type="button" class="year-step-btn" id="btnNextYear" aria-label="Año siguiente">&rsaquo;</button>
           </div>
 
-          <input type="range" id="timelineSlider" min="0" max="22" value="22" step="1" aria-label="Selector de año de imagen satelital">
+          <input type="range" id="timelineSlider" min="0" max="8" value="8" step="1" aria-label="Selector de año de imagen satelital">
           <div class="timeline-ticks">
             <span>1995</span>
-            <span>2004</span>
             <span>2014</span>
+            <span>2020</span>
             <span>Actual</span>
           </div>
 
@@ -144,11 +144,11 @@
         <div class="gp-card" id="card3DControls">
           <div class="gp-card-head">
             <h2>Control de Terreno 3D</h2>
-            <span class="mono-pill" id="exagValue">2.2x</span>
+            <span class="mono-pill" id="exagValue">1.8x</span>
           </div>
           <label class="gp-range-label">
             <span>Exageración vertical del relieve (DEM)</span>
-            <input type="range" id="terrainExag" min="1.0" max="4.0" step="0.1" value="2.2">
+            <input type="range" id="terrainExag" min="1.0" max="3.5" step="0.1" value="1.8">
           </label>
           <div class="quick-grid two-col">
             <button type="button" class="chip-btn" id="btnResetNorth">Restablecer Norte</button>
