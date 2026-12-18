@@ -225,15 +225,15 @@ function initGeoportalApp() {
         },
         "inegi-municipal": {
           type: "raster",
-          tiles: [mosaicoTile("CLim", "Capa_municipios", true)],
+          tiles: [wmsTile(INEGI_WMS_BASE, "c101", true)],
           tileSize: 256,
-          attribution: "Mosaico Nacional / INEGI — Límites Municipales"
+          attribution: "INEGI Marco Geoestadístico — Límites Municipales (c101)"
         },
         "inegi-estatal": {
           type: "raster",
-          tiles: [mosaicoTile("CLim", "Capa_estados", true)],
+          tiles: [wmsTile(INEGI_WMS_BASE, "c100", true)],
           tileSize: 256,
-          attribution: "Mosaico Nacional / INEGI — Límites Estatales"
+          attribution: "INEGI Marco Geoestadístico — Límites Estatales (c100)"
         },
         "terrain-dem": {
           type: "raster-dem",
@@ -251,6 +251,7 @@ function initGeoportalApp() {
         }
       },
       layers: [
+        { id: "bg-sky", type: "background", paint: { "background-color": "#c9d9ee" } },
         { id: "basemap-layer", type: "raster", source: "basemap" },
         {
           id: "hillshade-layer",
