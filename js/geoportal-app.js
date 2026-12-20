@@ -336,6 +336,7 @@ function initGeoportalApp() {
           id: "inegi-municipal-layer",
           type: "raster",
           source: "inegi-municipal",
+          layout: { visibility: "none" },
           paint: { "raster-opacity": 0.92 }
         },
         {
@@ -1384,20 +1385,29 @@ function initGeoportalApp() {
   }
 
   async function fetchGBIFData() {
-    statusGBIF.textContent = "Biodiversidad: consultando…";
+    statusGBIF.textContent = "Biodiversidad: consultando Cuenca…";
     statusGBIF.classList.remove("ok");
+    // Cobertura completa de la Cuenca del Lerma / rásters MapBiomas (USV_BOUNDS en sentido antihorario)
     const wkt =
-      "POLYGON((-99.735 19.268,-99.655 19.268,-99.655 19.335,-99.735 19.335,-99.735 19.268))";
-    const url = `https://api.gbif.org/v1/occurrence/search?geometry=${encodeURIComponent(
+      "POLYGON((-100.6503 19.0708,-99.3085 19.0708,-99.3085 20.2617,-100.6503 20.2617,-100.6503 19.0708))";
+    const baseUrl = `https://api.gbif.org/v1/occurrence/search?geometry=${encodeURIComponent(
       wkt
-    )}&hasCoordinate=true&hasGeospatialIssue=false&limit=200`;
+    )}&hasCoordinate=true&hasGeospatialIssue=false&limit=300`;
 
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (Array.isArray(data.results) && data.results.length > 0) {
-        allGbifRecords = data.results;
+      const [res1, res2] = await Promise.all([
+        fetch(`${baseUrl}&offset=0`),
+        fetch(`${baseUrl}&offset=300`)
+      ]);
+      if (!res1.ok) throw new Error(`HTTP ${res1.status}`);
+      const data1 = await res1.json();
+      const data2 = res2.ok ? await res2.json() : { results: [] };
+      const combinedResults = [
+        ...(Array.isArray(data1.results) ? data1.results : []),
+        ...(Array.isArray(data2.results) ? data2.results : [])
+      ];
+      if (combinedResults.length > 0) {
+        allGbifRecords = combinedResults;
       } else {
         throw new Error("Empty");
       }
