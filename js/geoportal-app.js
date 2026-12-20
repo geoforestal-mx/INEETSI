@@ -332,7 +332,7 @@ function initGeoportalApp() {
           source: "terrain-dem",
           layout: { visibility: "none" },
           paint: {
-            "hillshade-exaggeration": 0.38,
+            "hillshade-exaggeration": 0.32,
             "hillshade-shadow-color": "#162417",
             "hillshade-highlight-color": "#ffffff",
             "hillshade-accent-color": "#456343"
@@ -407,9 +407,21 @@ function initGeoportalApp() {
   // 3. Cambio de Mapa Base y Línea del Tiempo Histórica (1 imagen por año)
   // ========================================================================
   let basemapCounter = 0;
+  let activeBasemapUrl = ESRI_LATEST;
+
+  function refresh3DDrape() {
+    // En MapLibre GL 4.x, forzar repintado del terreno asegura que capas raster/image actualizadas se proyecten nítidamente en 3D
+    if (!is3D) {
+      map.triggerRepaint();
+      return;
+    }
+    const exag = Number(terrainExag.value) || 1.8;
+    map.setTerrain({ source: "terrain-dem", exaggeration: exag });
+    map.triggerRepaint();
+  }
 
   function setBasemapTiles(tileUrl, labelText, showLabels = true) {
-    // Reemplazar limpiamente source+layer asegura que las imágenes se refresquen siempre (tanto en 2D como sobre terreno 3D)
+    activeBasemapUrl = tileUrl;
     const oldLayerId = map.getLayer("basemap-layer") ? "basemap-layer" : null;
     const beforeId = map.getLayer("usv-layer")
       ? "usv-layer"
@@ -438,12 +450,11 @@ function initGeoportalApp() {
         id: "basemap-layer",
         type: "raster",
         source: newSourceId,
-        paint: { "raster-fade-duration": 250 }
+        paint: { "raster-fade-duration": 200 }
       },
       beforeId
     );
 
-    // Limpiar sources anteriores que ya no se usan
     const prevSourceId = basemapCounter === 1 ? "basemap" : `basemap-src-${basemapCounter - 1}`;
     if (map.getSource(prevSourceId)) {
       try { map.removeSource(prevSourceId); } catch {}
@@ -453,6 +464,8 @@ function initGeoportalApp() {
       map.setLayoutProperty("esri-labels-layer", "visibility", showLabels ? "visible" : "none");
     }
     timelineLabel.textContent = labelText;
+    refresh3DDrape();
+    if (swipeActive) syncSwipeBasemap();
   }
 
   async function enrichAnnualTimeline() {
@@ -626,6 +639,31 @@ function initGeoportalApp() {
   let swipePct = 50;
   let swipeMap = null;
   let swipeMapReady = false;
+  let swipeBaseCounter = 0;
+  let usvSliderTimer = null;
+  const prefetchedUSV = new Set();
+
+  function prefetchUSVYear(year) {
+    if (year < 1985 || year > 2025 || prefetchedUSV.has(year)) return;
+    prefetchedUSV.add(year);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = `assets/usv/usv_${year}.png`;
+  }
+
+  function syncSwipeBasemap() {
+    if (!swipeMap || !swipeMapReady) return;
+    const beforeId = swipeMap.getLayer("swipe-usv-layer") ? "swipe-usv-layer" : undefined;
+    swipeBaseCounter += 1;
+    const newSrc = `swipe-base-${swipeBaseCounter}`;
+    swipeMap.addSource(newSrc, { type: "raster", tiles: [activeBasemapUrl], tileSize: 256, maxzoom: 18 });
+    if (swipeMap.getLayer("swipe-base-layer")) swipeMap.removeLayer("swipe-base-layer");
+    swipeMap.addLayer({ id: "swipe-base-layer", type: "raster", source: newSrc, paint: { "raster-opacity": 0.92 } }, beforeId);
+    const prevSrc = swipeBaseCounter === 1 ? "swipe-base" : `swipe-base-${swipeBaseCounter - 1}`;
+    if (swipeMap.getSource(prevSrc)) {
+      try { swipeMap.removeSource(prevSrc); } catch {}
+    }
+  }
 
   if (usvLegendGrid) {
     usvLegendGrid.innerHTML = MAPBIOMAS_LEGEND.map(
@@ -721,7 +759,7 @@ function initGeoportalApp() {
         sources: {
           "swipe-base": {
             type: "raster",
-            tiles: [ESRI_LATEST],
+            tiles: [activeBasemapUrl],
             tileSize: 256,
             maxzoom: 18
           },
@@ -773,6 +811,9 @@ function initGeoportalApp() {
     if (map.getLayer("usv-layer")) {
       const showMainUSV = visible && (!swipeActive || swipeMode === "years");
       map.setLayoutProperty("usv-layer", "visibility", showMainUSV ? "visible" : "none");
+      if (showMainUSV) {
+        refresh3DDrape();
+      }
     }
   }
 
@@ -814,10 +855,19 @@ function initGeoportalApp() {
     if (usvSlider) usvSlider.value = String(safeYear);
     if (usvYearLabel) usvYearLabel.textContent = String(safeYear);
 
+    const url = `assets/usv/usv_${safeYear}.png`;
     const src = map.getSource("usv-source");
     if (src && typeof src.updateImage === "function") {
-      src.updateImage({ url: `assets/usv/usv_${safeYear}.png`, coordinates: USV_BOUNDS });
+      src.updateImage({ url, coordinates: USV_BOUNDS });
+      // Asegurar que al cargar la nueva imagen se repinte nítidamente sobre el terreno 3D
+      if (is3D) {
+        const pre = new Image();
+        pre.onload = () => refresh3DDrape();
+        pre.src = url;
+      }
     }
+    prefetchUSVYear(safeYear + 1);
+    prefetchUSVYear(safeYear - 1);
     if (swipeActive) {
       updateSwipeOverlayLayer();
     }
@@ -883,7 +933,10 @@ function initGeoportalApp() {
   if (usvSlider) {
     usvSlider.addEventListener("input", (e) => {
       stopUSVPlay();
-      setUSVYear(e.target.value);
+      const val = Number(e.target.value);
+      if (usvYearLabel) usvYearLabel.textContent = String(val);
+      clearTimeout(usvSliderTimer);
+      usvSliderTimer = setTimeout(() => setUSVYear(val), 80);
     });
   }
 
@@ -961,17 +1014,17 @@ function initGeoportalApp() {
         map.setLayoutProperty("hillshade-layer", "visibility", "visible");
       }
       map.easeTo({
-        zoom: Math.max(map.getZoom(), 12.8),
-        pitch: 58,
-        bearing: -24,
-        duration: 900
+        zoom: Math.max(map.getZoom(), 12.6),
+        pitch: 56,
+        bearing: -22,
+        duration: 850
       });
     } else {
       map.setTerrain(null);
       if (map.getLayer("hillshade-layer")) {
         map.setLayoutProperty("hillshade-layer", "visibility", "none");
       }
-      map.easeTo({ pitch: 0, bearing: 0, duration: 750 });
+      map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
     }
     if (swipeActive) updateSwipeOverlayLayer();
   }
@@ -984,21 +1037,22 @@ function initGeoportalApp() {
     exagValue.textContent = `${val.toFixed(1)}x`;
     if (is3D) {
       map.setTerrain({ source: "terrain-dem", exaggeration: val });
+      if (swipeActive) updateSwipeOverlayLayer();
     }
   });
 
   btnResetNorth.addEventListener("click", () => {
-    map.easeTo({ bearing: 0, pitch: is3D ? 56 : 0, duration: 600 });
+    map.easeTo({ bearing: 0, pitch: is3D ? 54 : 0, duration: 550 });
   });
 
   btnOrbit3D.addEventListener("click", () => {
     set3DMode(true);
     map.easeTo({
-      center: [-99.697, 19.312],
-      zoom: 13.2,
-      pitch: 62,
-      bearing: 24,
-      duration: 1100
+      center: [-99.696, 19.310],
+      zoom: 12.9,
+      pitch: 58,
+      bearing: 22,
+      duration: 1000
     });
   });
 
