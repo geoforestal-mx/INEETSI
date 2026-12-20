@@ -13,7 +13,7 @@
 
   <!-- MapLibre GL JS (WebGL 2D / 3D con Terreno DEM) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/geoportal.css?v=202604">
+  <link rel="stylesheet" href="css/geoportal.css?v=202605">
 </head>
 <body>
   <!-- Barra superior de aplicación SIG -->
@@ -81,6 +81,12 @@
           <div class="layers-divider"></div>
 
           <label class="layer-check">
+            <input type="checkbox" id="chkUSV" checked>
+            <span class="swatch swatch-usv"></span>
+            <span>Cobertura y Uso de Suelo (MapBiomas 1985–2025)</span>
+          </label>
+
+          <label class="layer-check">
             <input type="checkbox" id="chkMunicipal" checked>
             <span class="swatch swatch-muni"></span>
             <span>Límite Municipal (INEGI WMS c101)</span>
@@ -113,7 +119,45 @@
           </div>
         </div>
 
-        <!-- 2. Línea del tiempo limpia por año: 1995 Ortofoto INEGI + Serie Satelital 2014–Actual -->
+        <!-- 2. Cobertura y Uso de Suelo (MapBiomas México - Colección 1, 1985–2025) -->
+        <div class="gp-card" id="cardUSV">
+          <div class="gp-card-head">
+            <h2>Cobertura USV · MapBiomas</h2>
+            <button type="button" class="text-btn" id="btnPlayUSV">▶ Animar</button>
+          </div>
+
+          <div class="timeline-year-hero">
+            <button type="button" class="year-step-btn" id="btnPrevUSV" aria-label="Año USV anterior">&lsaquo;</button>
+            <div class="year-display">
+              <strong id="usvYearLabel">2025</strong>
+              <span>MapBiomas México · Colección 1</span>
+            </div>
+            <button type="button" class="year-step-btn" id="btnNextUSV" aria-label="Año USV siguiente">&rsaquo;</button>
+          </div>
+
+          <input type="range" id="usvSlider" min="1985" max="2025" value="2025" step="1" aria-label="Selector de año MapBiomas 1985 a 2025">
+          <div class="timeline-ticks">
+            <span>1985</span>
+            <span>1998</span>
+            <span>2012</span>
+            <span>2025</span>
+          </div>
+
+          <label class="gp-range-label usv-opacity-row">
+            <span>Opacidad de cobertura: <strong id="usvOpacityVal">75%</strong></span>
+            <input type="range" id="usvOpacity" min="10" max="100" step="5" value="75">
+          </label>
+
+          <div class="usv-legend-head">
+            <span class="mini-label" style="margin:0;">Leyenda MapBiomas México (Col. 1)</span>
+            <button type="button" class="text-btn" id="btnFitUSV">Ver cuenca</button>
+          </div>
+          <div class="usv-legend-grid" id="usvLegendGrid">
+            <!-- Poblado dinámicamente desde la paleta oficial SLD -->
+          </div>
+        </div>
+
+        <!-- 3. Línea del tiempo limpia por año: 2000 Ortofoto SEMARNAT + Serie SPOT 2017–2025 + Esri Actual -->
         <div class="gp-card">
           <div class="gp-card-head">
             <h2>Línea del Tiempo por Año</h2>
@@ -386,7 +430,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data/sierra-morelos.js?v=202604"></script>
-  <script src="js/geoportal-app.js?v=202604"></script>
+  <script src="data/sierra-morelos.js?v=202605"></script>
+  <script src="js/geoportal-app.js?v=202605"></script>
 </body>
 </html>

@@ -468,6 +468,48 @@ input[type="range"] {
   flex-shrink: 0;
 }
 
+.swatch-usv {
+  background: linear-gradient(135deg, #329c5a 0%, #edde8e 55%, #d4271e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.usv-opacity-row {
+  margin-top: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.usv-legend-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--border);
+}
+
+.usv-legend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.32rem 0.5rem;
+}
+
+.usv-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.68rem;
+  color: #d6e1d5;
+  line-height: 1.25;
+}
+
+.usv-color-box {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .swatch-anp {
   background: rgba(126, 194, 103, 0.35);
   border: 2px solid #7ec267;

@@ -15,6 +15,31 @@ document.addEventListener("DOMContentLoaded", () => {
 const STORAGE_KEY = "ineetsi_cartografia_participativa_v1";
 const BIO_STORAGE_KEY = "ineetsi_biodiversidad_ciudadana_v1";
 
+// Paleta y leyenda oficial MapBiomas México - Colección 1 (SLD)
+const USV_BOUNDS = [
+  [-100.6502987, 20.2616809], // Upper Left
+  [-99.3084852, 20.2616809],  // Upper Right
+  [-99.3084852, 19.0707843],  // Lower Right
+  [-100.6502987, 19.0707843]  // Lower Left
+];
+
+const MAPBIOMAS_LEGEND = [
+  { code: 88, color: "#329c5a", label: "1.1. Bosque Templado" },
+  { code: 89, color: "#6bd46c", label: "1.2. Bosque Tropical Seco" },
+  { code: 3,  color: "#1f8d49", label: "1.3. Bosque Tropical Húmedo" },
+  { code: 11, color: "#519799", label: "2.1. Vegetación Inundable" },
+  { code: 45, color: "#807a40", label: "2.2. Sabana y Pastizal Nat." },
+  { code: 66, color: "#a89358", label: "2.3. Matorral" },
+  { code: 15, color: "#edde8e", label: "3.1. Pastizal Cultivado" },
+  { code: 9,  color: "#7a5900", label: "3.2. Plantación Forestal" },
+  { code: 19, color: "#c27ba0", label: "3.3. Cultivo Anual" },
+  { code: 36, color: "#d082de", label: "3.4. Cultivo Perenne" },
+  { code: 24, color: "#d4271e", label: "4.1. Infraestructura Urbana" },
+  { code: 25, color: "#db4d4f", label: "4.2. Sin Vegetación" },
+  { code: 33, color: "#2532e4", label: "5.1. Río, Lago u Océano" },
+  { code: 34, color: "#93dfe6", label: "5.2. Hielo y Nieve Perm." }
+];
+
 const REPORT_CATEGORIES = {
   incendio: { label: "Incendio / Conato", color: "#ef4444" },
   tiradero: { label: "Tiradero de basura", color: "#f97316" },
@@ -157,6 +182,17 @@ function initGeoportalApp() {
   const btnResetNorth = document.getElementById("btnResetNorth");
   const btnOrbit3D = document.getElementById("btnOrbit3D");
 
+  const chkUSV = document.getElementById("chkUSV");
+  const usvSlider = document.getElementById("usvSlider");
+  const usvYearLabel = document.getElementById("usvYearLabel");
+  const btnPrevUSV = document.getElementById("btnPrevUSV");
+  const btnNextUSV = document.getElementById("btnNextUSV");
+  const btnPlayUSV = document.getElementById("btnPlayUSV");
+  const usvOpacity = document.getElementById("usvOpacity");
+  const usvOpacityVal = document.getElementById("usvOpacityVal");
+  const btnFitUSV = document.getElementById("btnFitUSV");
+  const usvLegendGrid = document.getElementById("usvLegendGrid");
+
   const chkMunicipal = document.getElementById("chkMunicipal");
   const chkEstatal = document.getElementById("chkEstatal");
   const chkGBIF = document.getElementById("chkGBIF");
@@ -245,6 +281,11 @@ function initGeoportalApp() {
           tileSize: 256,
           attribution: "INEGI Marco Geoestadístico — Límites Estatales (c100)"
         },
+        "usv-source": {
+          type: "image",
+          url: "assets/usv/usv_2025.png",
+          coordinates: USV_BOUNDS
+        },
         "terrain-dem": {
           type: "raster-dem",
           tiles: [DEM_TILES_URL],
@@ -256,6 +297,16 @@ function initGeoportalApp() {
       layers: [
         { id: "bg-sky", type: "background", paint: { "background-color": "#cfe0f2" } },
         { id: "basemap-layer", type: "raster", source: "basemap" },
+        {
+          id: "usv-layer",
+          type: "raster",
+          source: "usv-source",
+          paint: {
+            "raster-opacity": 0.75,
+            "raster-resampling": "nearest",
+            "raster-fade-duration": 0
+          }
+        },
         {
           id: "hillshade-layer",
           type: "hillshade",
@@ -340,11 +391,13 @@ function initGeoportalApp() {
   function setBasemapTiles(tileUrl, labelText, showLabels = true) {
     // Reemplazar limpiamente source+layer asegura que las imágenes se refresquen siempre (tanto en 2D como sobre terreno 3D)
     const oldLayerId = map.getLayer("basemap-layer") ? "basemap-layer" : null;
-    const beforeId = map.getLayer("hillshade-layer")
-      ? "hillshade-layer"
-      : map.getLayer("esri-labels-layer")
-        ? "esri-labels-layer"
-        : undefined;
+    const beforeId = map.getLayer("usv-layer")
+      ? "usv-layer"
+      : map.getLayer("hillshade-layer")
+        ? "hillshade-layer"
+        : map.getLayer("esri-labels-layer")
+          ? "esri-labels-layer"
+          : undefined;
 
     basemapCounter += 1;
     const newSourceId = `basemap-src-${basemapCounter}`;
@@ -505,6 +558,118 @@ function initGeoportalApp() {
       applyTimelineIndex(step);
     }, 2200);
   });
+
+  // ========================================================================
+  // 3B. Capa Ráster Cobertura y Uso de Suelo (MapBiomas México 1985–2025)
+  // ========================================================================
+  let currentUSVYear = 2025;
+  let usvPlayTimer = null;
+
+  if (usvLegendGrid) {
+    usvLegendGrid.innerHTML = MAPBIOMAS_LEGEND.map(
+      (item) => `
+        <div class="usv-legend-item" title="Código MapBiomas: ${item.code}">
+          <span class="usv-color-box" style="background:${item.color};"></span>
+          <span>${item.label}</span>
+        </div>
+      `
+    ).join("");
+  }
+
+  function stopUSVPlay() {
+    if (usvPlayTimer) {
+      clearInterval(usvPlayTimer);
+      usvPlayTimer = null;
+      if (btnPlayUSV) btnPlayUSV.textContent = "▶ Animar";
+    }
+  }
+
+  function setUSVYear(year) {
+    const safeYear = Math.max(1985, Math.min(2025, Number(year)));
+    currentUSVYear = safeYear;
+    if (usvSlider) usvSlider.value = String(safeYear);
+    if (usvYearLabel) usvYearLabel.textContent = String(safeYear);
+
+    const src = map.getSource("usv-source");
+    if (src && typeof src.updateImage === "function") {
+      src.updateImage({ url: `assets/usv/usv_${safeYear}.png`, coordinates: USV_BOUNDS });
+    }
+  }
+
+  if (chkUSV) {
+    chkUSV.addEventListener("change", (e) => {
+      if (map.getLayer("usv-layer")) {
+        map.setLayoutProperty("usv-layer", "visibility", e.target.checked ? "visible" : "none");
+      }
+    });
+  }
+
+  if (usvSlider) {
+    usvSlider.addEventListener("input", (e) => {
+      stopUSVPlay();
+      setUSVYear(e.target.value);
+    });
+  }
+
+  if (btnPrevUSV) {
+    btnPrevUSV.addEventListener("click", () => {
+      stopUSVPlay();
+      setUSVYear(currentUSVYear - 1);
+    });
+  }
+
+  if (btnNextUSV) {
+    btnNextUSV.addEventListener("click", () => {
+      stopUSVPlay();
+      setUSVYear(currentUSVYear + 1);
+    });
+  }
+
+  if (btnPlayUSV) {
+    btnPlayUSV.addEventListener("click", () => {
+      if (usvPlayTimer) {
+        stopUSVPlay();
+        return;
+      }
+      if (chkUSV && !chkUSV.checked) {
+        chkUSV.checked = true;
+        if (map.getLayer("usv-layer")) map.setLayoutProperty("usv-layer", "visibility", "visible");
+      }
+      btnPlayUSV.textContent = "❚❚ Pausar";
+      let yr = currentUSVYear >= 2025 ? 1985 : currentUSVYear;
+      setUSVYear(yr);
+      usvPlayTimer = setInterval(() => {
+        yr++;
+        if (yr > 2025) {
+          stopUSVPlay();
+          return;
+        }
+        setUSVYear(yr);
+      }, 650);
+    });
+  }
+
+  if (usvOpacity) {
+    usvOpacity.addEventListener("input", (e) => {
+      const pct = Number(e.target.value);
+      if (usvOpacityVal) usvOpacityVal.textContent = `${pct}%`;
+      if (map.getLayer("usv-layer")) {
+        map.setPaintProperty("usv-layer", "raster-opacity", pct / 100);
+      }
+    });
+  }
+
+  if (btnFitUSV) {
+    btnFitUSV.addEventListener("click", () => {
+      map.fitBounds(
+        [
+          [-100.6502987, 19.0707843],
+          [-99.3084852, 20.2616809]
+        ],
+        { padding: 30, duration: 900 }
+      );
+    });
+  }
 
   // ========================================================================
   // 4. Modo Vista 2D / 3D con Terreno Topográfico DEM + Hillshade + Cielo
