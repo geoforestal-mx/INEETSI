@@ -312,6 +312,7 @@ function initGeoportalApp() {
           id: "usv-layer",
           type: "raster",
           source: "usv-source",
+          layout: { visibility: "none" },
           paint: {
             "raster-opacity": 0.75,
             "raster-resampling": "nearest",
@@ -575,7 +576,7 @@ function initGeoportalApp() {
   // ========================================================================
   let currentUSVYear = 2025;
   let usvPlayTimer = null;
-  let usvEnabled = true;
+  let usvEnabled = false;
   let swipeActive = false;
   let swipeMode = "sat"; // "sat" (MapBiomas vs Satélite) | "years" (1985 vs Año seleccionado)
   let swipePct = 50;
