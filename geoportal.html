@@ -13,7 +13,7 @@
 
   <!-- MapLibre GL JS (WebGL 2D / 3D con Terreno DEM) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/geoportal.css?v=202605">
+  <link rel="stylesheet" href="css/geoportal.css?v=202606">
 </head>
 <body>
   <!-- Barra superior de aplicación SIG -->
@@ -119,18 +119,38 @@
           </div>
         </div>
 
-        <!-- 2. Cobertura y Uso de Suelo (MapBiomas México - Colección 1, 1985–2025) -->
-        <div class="gp-card" id="cardUSV">
-          <div class="gp-card-head">
-            <h2>Cobertura USV · MapBiomas</h2>
+        <!-- 2. SECCIÓN DESTACADA: MapBiomas México (1985–2025) + Toggle + Swipe -->
+        <div class="gp-card gp-card-mapbiomas" id="cardUSV">
+          <div class="mb-header">
+            <div class="mb-title-wrap">
+              <span class="mb-kicker">COBERTURA Y USO DE SUELO · 1985–2025</span>
+              <h2>MapBiomas México</h2>
+            </div>
+            <label class="mb-switch" title="Activar o desactivar capa MapBiomas México">
+              <input type="checkbox" id="toggleUSVCard" checked>
+              <span class="mb-slider"></span>
+            </label>
+          </div>
+
+          <div class="mb-toolbar">
+            <button type="button" class="mb-swipe-btn" id="btnToggleSwipe">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span>⇄ Activar Swipe</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
             <button type="button" class="text-btn" id="btnPlayUSV">▶ Animar</button>
+          </div>
+
+          <div class="mb-swipe-modes" id="swipeModeBar" hidden>
+            <button type="button" class="chip-btn active" id="btnSwipeSat">MapBiomas vs Satélite</button>
+            <button type="button" class="chip-btn" id="btnSwipeYears">1985 vs 2025</button>
           </div>
 
           <div class="timeline-year-hero">
             <button type="button" class="year-step-btn" id="btnPrevUSV" aria-label="Año USV anterior">&lsaquo;</button>
             <div class="year-display">
               <strong id="usvYearLabel">2025</strong>
-              <span>MapBiomas México · Colección 1</span>
+              <span>Colección 1 · 30 m</span>
             </div>
             <button type="button" class="year-step-btn" id="btnNextUSV" aria-label="Año USV siguiente">&rsaquo;</button>
           </div>
@@ -405,8 +425,19 @@
     </aside>
 
     <!-- Lienzo del Mapa MapLibre GL 2D/3D -->
-    <section class="gp-map-stage">
+    <section class="gp-map-stage" id="mapStage">
       <div id="map" class="gp-map" role="region" aria-label="Geovisor 2D/3D de INEETSI"></div>
+
+      <!-- Capa superpuesta sincronizada para Swipe de MapBiomas México -->
+      <div id="swipeMapContainer" class="swipe-map-container" hidden></div>
+      <div id="swipeDivider" class="swipe-divider" hidden aria-label="Deslizador comparador Swipe MapBiomas México">
+        <div class="swipe-line"></div>
+        <div class="swipe-handle" id="swipeHandle" title="Arrastra izquierda o derecha para comparar">⇄</div>
+      </div>
+      <div id="swipeLabels" class="swipe-labels" hidden>
+        <span class="swipe-pill swipe-pill-left" id="swipeLeftLabel">MapBiomas México · 2025</span>
+        <span class="swipe-pill swipe-pill-right" id="swipeRightLabel">Imagen Satelital</span>
+      </div>
 
       <!-- Banner flotante cuando el modo de selección de punto está activo -->
       <div class="pick-banner" id="pickBanner" hidden>
@@ -430,7 +461,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data/sierra-morelos.js?v=202605"></script>
-  <script src="js/geoportal-app.js?v=202605"></script>
+  <script src="data/sierra-morelos.js?v=202606"></script>
+  <script src="js/geoportal-app.js?v=202606"></script>
 </body>
 </html>

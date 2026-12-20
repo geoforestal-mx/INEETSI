@@ -183,6 +183,17 @@ function initGeoportalApp() {
   const btnOrbit3D = document.getElementById("btnOrbit3D");
 
   const chkUSV = document.getElementById("chkUSV");
+  const toggleUSVCard = document.getElementById("toggleUSVCard");
+  const btnToggleSwipe = document.getElementById("btnToggleSwipe");
+  const swipeModeBar = document.getElementById("swipeModeBar");
+  const btnSwipeSat = document.getElementById("btnSwipeSat");
+  const btnSwipeYears = document.getElementById("btnSwipeYears");
+  const mapStage = document.getElementById("mapStage");
+  const swipeMapContainer = document.getElementById("swipeMapContainer");
+  const swipeDivider = document.getElementById("swipeDivider");
+  const swipeLabels = document.getElementById("swipeLabels");
+  const swipeLeftLabel = document.getElementById("swipeLeftLabel");
+  const swipeRightLabel = document.getElementById("swipeRightLabel");
   const usvSlider = document.getElementById("usvSlider");
   const usvYearLabel = document.getElementById("usvYearLabel");
   const btnPrevUSV = document.getElementById("btnPrevUSV");
@@ -560,10 +571,16 @@ function initGeoportalApp() {
   });
 
   // ========================================================================
-  // 3B. Capa Ráster Cobertura y Uso de Suelo (MapBiomas México 1985–2025)
+  // 3B. Capa Ráster MapBiomas México (1985–2025) + Toggle + Swipe Interactivo
   // ========================================================================
   let currentUSVYear = 2025;
   let usvPlayTimer = null;
+  let usvEnabled = true;
+  let swipeActive = false;
+  let swipeMode = "sat"; // "sat" (MapBiomas vs Satélite) | "years" (1985 vs Año seleccionado)
+  let swipePct = 50;
+  let swipeMap = null;
+  let swipeMapReady = false;
 
   if (usvLegendGrid) {
     usvLegendGrid.innerHTML = MAPBIOMAS_LEGEND.map(
@@ -584,6 +601,168 @@ function initGeoportalApp() {
     }
   }
 
+  function applySwipeClip(pct) {
+    swipePct = Math.max(4, Math.min(96, pct));
+    if (swipeMapContainer) {
+      swipeMapContainer.style.clipPath = `inset(0 ${100 - swipePct}% 0 0)`;
+    }
+    if (swipeDivider) {
+      swipeDivider.style.left = `${swipePct}%`;
+    }
+  }
+
+  function updateSwipeLabels() {
+    if (!swipeLeftLabel || !swipeRightLabel) return;
+    if (swipeMode === "years") {
+      swipeLeftLabel.textContent = "MapBiomas México · 1985";
+      swipeRightLabel.textContent = `MapBiomas México · ${currentUSVYear}`;
+    } else {
+      swipeLeftLabel.textContent = `MapBiomas México · ${currentUSVYear}`;
+      swipeRightLabel.textContent = timelineLabel ? timelineLabel.textContent : "Imagen Satelital";
+    }
+  }
+
+  function syncSwipeCamera() {
+    if (!swipeActive || !swipeMap) return;
+    swipeMap.jumpTo({
+      center: map.getCenter(),
+      zoom: map.getZoom(),
+      bearing: map.getBearing(),
+      pitch: map.getPitch()
+    });
+  }
+
+  function updateSwipeOverlayLayer() {
+    if (!swipeMap || !swipeMapReady) return;
+    const leftYear = swipeMode === "years" ? 1985 : currentUSVYear;
+    const src = swipeMap.getSource("swipe-usv-source");
+    if (src && typeof src.updateImage === "function") {
+      src.updateImage({ url: `assets/usv/usv_${leftYear}.png`, coordinates: USV_BOUNDS });
+    }
+    const op = usvOpacity ? Number(usvOpacity.value) / 100 : 0.75;
+    if (swipeMap.getLayer("swipe-usv-layer")) {
+      swipeMap.setPaintProperty("swipe-usv-layer", "raster-opacity", swipeMode === "years" ? Math.max(op, 0.85) : op);
+    }
+    if (is3D) {
+      swipeMap.setTerrain({ source: "swipe-terrain-dem", exaggeration: Number(terrainExag.value) || 1.8 });
+    } else {
+      swipeMap.setTerrain(null);
+    }
+    updateSwipeLabels();
+  }
+
+  function ensureSwipeMap() {
+    if (swipeMap) {
+      swipeMap.resize();
+      syncSwipeCamera();
+      updateSwipeOverlayLayer();
+      return;
+    }
+
+    const leftYear = swipeMode === "years" ? 1985 : currentUSVYear;
+    const op = usvOpacity ? Number(usvOpacity.value) / 100 : 0.75;
+
+    swipeMap = new maplibregl.Map({
+      container: "swipeMapContainer",
+      interactive: false,
+      attributionControl: false,
+      center: map.getCenter(),
+      zoom: map.getZoom(),
+      pitch: map.getPitch(),
+      bearing: map.getBearing(),
+      maxPitch: 65,
+      style: {
+        version: 8,
+        sources: {
+          "swipe-base": {
+            type: "raster",
+            tiles: [ESRI_LATEST],
+            tileSize: 256,
+            maxzoom: 18
+          },
+          "swipe-usv-source": {
+            type: "image",
+            url: `assets/usv/usv_${leftYear}.png`,
+            coordinates: USV_BOUNDS
+          },
+          "swipe-terrain-dem": {
+            type: "raster-dem",
+            tiles: [DEM_TILES_URL],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 12
+          }
+        },
+        layers: [
+          { id: "swipe-base-layer", type: "raster", source: "swipe-base", paint: { "raster-opacity": 0.92 } },
+          {
+            id: "swipe-usv-layer",
+            type: "raster",
+            source: "swipe-usv-source",
+            paint: {
+              "raster-opacity": op,
+              "raster-resampling": "nearest",
+              "raster-fade-duration": 0
+            }
+          }
+        ]
+      }
+    });
+
+    swipeMap.on("load", () => {
+      swipeMapReady = true;
+      syncSwipeCamera();
+      updateSwipeOverlayLayer();
+    });
+  }
+
+  function setUSVVisibility(visible) {
+    usvEnabled = visible;
+    if (chkUSV) chkUSV.checked = visible;
+    if (toggleUSVCard) toggleUSVCard.checked = visible;
+
+    if (!visible && swipeActive) {
+      setSwipeActive(false);
+    }
+
+    if (map.getLayer("usv-layer")) {
+      const showMainUSV = visible && (!swipeActive || swipeMode === "years");
+      map.setLayoutProperty("usv-layer", "visibility", showMainUSV ? "visible" : "none");
+    }
+  }
+
+  function setSwipeActive(active) {
+    swipeActive = active;
+    if (active && !usvEnabled) {
+      usvEnabled = true;
+      if (chkUSV) chkUSV.checked = true;
+      if (toggleUSVCard) toggleUSVCard.checked = true;
+    }
+
+    if (btnToggleSwipe) {
+      btnToggleSwipe.classList.toggle("active", active);
+      const span = btnToggleSwipe.querySelector("span");
+      if (span) span.textContent = active ? "✕ Cerrar Swipe" : "⇄ Activar Swipe";
+    }
+    if (swipeModeBar) swipeModeBar.hidden = !active;
+    if (swipeMapContainer) swipeMapContainer.hidden = !active;
+    if (swipeDivider) swipeDivider.hidden = !active;
+    if (swipeLabels) swipeLabels.hidden = !active;
+
+    if (active) {
+      applySwipeClip(swipePct);
+      ensureSwipeMap();
+      if (map.getLayer("usv-layer")) {
+        map.setLayoutProperty("usv-layer", "visibility", swipeMode === "years" ? "visible" : "none");
+      }
+      updateSwipeLabels();
+    } else {
+      if (map.getLayer("usv-layer")) {
+        map.setLayoutProperty("usv-layer", "visibility", usvEnabled ? "visible" : "none");
+      }
+    }
+  }
+
   function setUSVYear(year) {
     const safeYear = Math.max(1985, Math.min(2025, Number(year)));
     currentUSVYear = safeYear;
@@ -594,13 +773,65 @@ function initGeoportalApp() {
     if (src && typeof src.updateImage === "function") {
       src.updateImage({ url: `assets/usv/usv_${safeYear}.png`, coordinates: USV_BOUNDS });
     }
+    if (swipeActive) {
+      updateSwipeOverlayLayer();
+    }
   }
 
-  if (chkUSV) {
-    chkUSV.addEventListener("change", (e) => {
-      if (map.getLayer("usv-layer")) {
-        map.setLayoutProperty("usv-layer", "visibility", e.target.checked ? "visible" : "none");
-      }
+  // Arrastrar barra Swipe (Mouse + Touch)
+  if (swipeDivider && mapStage) {
+    let draggingSwipe = false;
+
+    const updateFromClientX = (clientX) => {
+      const rect = mapStage.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      applySwipeClip(pct);
+    };
+
+    swipeDivider.addEventListener("pointerdown", (e) => {
+      draggingSwipe = true;
+      swipeDivider.setPointerCapture(e.pointerId);
+      updateFromClientX(e.clientX);
+    });
+
+    swipeDivider.addEventListener("pointermove", (e) => {
+      if (!draggingSwipe) return;
+      updateFromClientX(e.clientX);
+    });
+
+    const endDrag = () => { draggingSwipe = false; };
+    swipeDivider.addEventListener("pointerup", endDrag);
+    swipeDivider.addEventListener("pointercancel", endDrag);
+  }
+
+  map.on("move", syncSwipeCamera);
+  map.on("resize", () => {
+    if (swipeMap && swipeActive) swipeMap.resize();
+  });
+
+  if (chkUSV) chkUSV.addEventListener("change", (e) => setUSVVisibility(e.target.checked));
+  if (toggleUSVCard) toggleUSVCard.addEventListener("change", (e) => setUSVVisibility(e.target.checked));
+
+  if (btnToggleSwipe) {
+    btnToggleSwipe.addEventListener("click", () => setSwipeActive(!swipeActive));
+  }
+
+  if (btnSwipeSat && btnSwipeYears) {
+    btnSwipeSat.addEventListener("click", () => {
+      swipeMode = "sat";
+      btnSwipeSat.classList.add("active");
+      btnSwipeYears.classList.remove("active");
+      if (map.getLayer("usv-layer")) map.setLayoutProperty("usv-layer", "visibility", "none");
+      updateSwipeOverlayLayer();
+    });
+
+    btnSwipeYears.addEventListener("click", () => {
+      swipeMode = "years";
+      btnSwipeYears.classList.add("active");
+      btnSwipeSat.classList.remove("active");
+      if (map.getLayer("usv-layer")) map.setLayoutProperty("usv-layer", "visibility", "visible");
+      updateSwipeOverlayLayer();
     });
   }
 
@@ -631,10 +862,7 @@ function initGeoportalApp() {
         stopUSVPlay();
         return;
       }
-      if (chkUSV && !chkUSV.checked) {
-        chkUSV.checked = true;
-        if (map.getLayer("usv-layer")) map.setLayoutProperty("usv-layer", "visibility", "visible");
-      }
+      if (!usvEnabled) setUSVVisibility(true);
       btnPlayUSV.textContent = "❚❚ Pausar";
       let yr = currentUSVYear >= 2025 ? 1985 : currentUSVYear;
       setUSVYear(yr);
@@ -656,6 +884,7 @@ function initGeoportalApp() {
       if (map.getLayer("usv-layer")) {
         map.setPaintProperty("usv-layer", "raster-opacity", pct / 100);
       }
+      if (swipeActive) updateSwipeOverlayLayer();
     });
   }
 
@@ -699,6 +928,7 @@ function initGeoportalApp() {
       }
       map.easeTo({ pitch: 0, bearing: 0, duration: 750 });
     }
+    if (swipeActive) updateSwipeOverlayLayer();
   }
 
   btnMode2D.addEventListener("click", () => set3DMode(false));
@@ -784,7 +1014,7 @@ function initGeoportalApp() {
         source: sourceId,
         paint: {
           "fill-color": colors.fill,
-          "fill-opacity": 0.25
+          "fill-opacity": 0
         }
       });
 
@@ -793,8 +1023,8 @@ function initGeoportalApp() {
         type: "line",
         source: sourceId,
         paint: {
-          "line-color": colors.line,
-          "line-width": 2.6
+          "line-color": colors.fill,
+          "line-width": 3.0
         }
       });
 
@@ -842,7 +1072,7 @@ function initGeoportalApp() {
       row.innerHTML = `
         <label class="layer-check">
           <input type="checkbox" checked data-anp-toggle="${idx}">
-          <span class="swatch" style="background:${colors.fill}55;border:2px solid ${colors.line};"></span>
+          <span class="swatch" style="background:transparent;border:2px solid ${colors.fill};"></span>
           <span class="anp-layer-name">
             <strong title="${nombre}">${nombre}</strong>
             <small>${p.CAT_DEC || "ANP"} · ${haLabel}</small>
