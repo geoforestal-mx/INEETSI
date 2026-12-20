@@ -1149,6 +1149,22 @@ input[type="range"] {
   cursor: crosshair !important;
 }
 
+/* Escala gráfica elevada y de alto contraste */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale {
+  margin-bottom: 72px;
+  margin-right: 12px;
+  background: rgba(14, 21, 14, 0.88);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  padding: 2px 8px 3px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
 .pick-banner {
   position: absolute;
   top: 14px;
