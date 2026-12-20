@@ -128,6 +128,10 @@ function initGeoportalApp() {
 
   const ESRI_LATEST =
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  const GOOGLE_SAT =
+    "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}";
+  const GOOGLE_HYB =
+    "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}";
   const ESRI_LABELS =
     "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
@@ -176,6 +180,9 @@ function initGeoportalApp() {
   const btnPrevYear = document.getElementById("btnPrevYear");
   const btnNextYear = document.getElementById("btnNextYear");
   const btnPlayTimeline = document.getElementById("btnPlayTimeline");
+  const btnBaseEsri = document.getElementById("btnBaseEsri");
+  const btnBaseGoogleSat = document.getElementById("btnBaseGoogleSat");
+  const btnBaseGoogleHyb = document.getElementById("btnBaseGoogleHyb");
 
   const terrainExag = document.getElementById("terrainExag");
   const exagValue = document.getElementById("exagValue");
@@ -515,6 +522,12 @@ function initGeoportalApp() {
     }
   }
 
+  function setBaseBtnActive(activeBtn) {
+    [btnBaseEsri, btnBaseGoogleSat, btnBaseGoogleHyb].forEach((b) => {
+      if (b) b.classList.toggle("active", b === activeBtn);
+    });
+  }
+
   function applyTimelineIndex(idx) {
     const safeIdx = Math.max(0, Math.min(timelineItems.length - 1, Number(idx)));
     currentTimelineIdx = safeIdx;
@@ -523,6 +536,8 @@ function initGeoportalApp() {
     timelineSelect.value = String(safeIdx);
     setBasemapTiles(item.url, item.year, true);
     if (timelineSource) timelineSource.textContent = item.source;
+    setBaseBtnActive(item.id === "esri-actual" ? btnBaseEsri : null);
+    if (swipeActive) updateSwipeLabels();
   }
 
   function populateTimelineUI() {
@@ -571,6 +586,34 @@ function initGeoportalApp() {
       applyTimelineIndex(step);
     }, 2200);
   });
+
+  if (btnBaseEsri) {
+    btnBaseEsri.addEventListener("click", () => {
+      stopPlayback();
+      applyTimelineIndex(timelineItems.length - 1);
+      setBaseBtnActive(btnBaseEsri);
+    });
+  }
+
+  if (btnBaseGoogleSat) {
+    btnBaseGoogleSat.addEventListener("click", () => {
+      stopPlayback();
+      setBasemapTiles(GOOGLE_SAT, "Google Satélite", true);
+      if (timelineSource) timelineSource.textContent = "Google Maps · Satélite";
+      setBaseBtnActive(btnBaseGoogleSat);
+      if (swipeActive) updateSwipeLabels();
+    });
+  }
+
+  if (btnBaseGoogleHyb) {
+    btnBaseGoogleHyb.addEventListener("click", () => {
+      stopPlayback();
+      setBasemapTiles(GOOGLE_HYB, "Google Híbrido", false);
+      if (timelineSource) timelineSource.textContent = "Google Maps · Satélite + Calles";
+      setBaseBtnActive(btnBaseGoogleHyb);
+      if (swipeActive) updateSwipeLabels();
+    });
+  }
 
   // ========================================================================
   // 3B. Capa Ráster MapBiomas México (1985–2025) + Toggle + Swipe Interactivo

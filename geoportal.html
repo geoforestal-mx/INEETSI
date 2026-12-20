@@ -13,7 +13,7 @@
 
   <!-- MapLibre GL JS (WebGL 2D / 3D con Terreno DEM) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/geoportal.css?v=202608">
+  <link rel="stylesheet" href="css/geoportal.css?v=202609">
 </head>
 <body>
   <!-- Barra superior de aplicación SIG -->
@@ -202,6 +202,13 @@
           </div>
 
           <select id="timelineSelect" class="gp-select" aria-label="Elegir año"></select>
+
+          <span class="mini-label">Mapa base actual:</span>
+          <div class="quick-grid">
+            <button type="button" class="chip-btn active" id="btnBaseEsri">Esri Satélite</button>
+            <button type="button" class="chip-btn" id="btnBaseGoogleSat">Google Satélite</button>
+            <button type="button" class="chip-btn" id="btnBaseGoogleHyb">Google Híbrido</button>
+          </div>
         </div>
 
         <!-- 3. Control de Relieve 3D -->
@@ -461,7 +468,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="data/sierra-morelos.js?v=202608"></script>
-  <script src="js/geoportal-app.js?v=202608"></script>
+  <script src="data/sierra-morelos.js?v=202609"></script>
+  <script src="js/geoportal-app.js?v=202609"></script>
 </body>
 </html>
